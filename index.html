@@ -32,21 +32,26 @@
       <h1 class="sr">purple, roblox developer: art direction, environments, ui, 3d and production</h1>
       <div class="bulbs" aria-hidden="true"><i style="--n:4"></i><i style="--n:3"></i><i style="--n:2"></i><i style="--n:1"></i><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i></div>
       <p class="presents">team op presents</p>
-      <div class="mail" id="mail" hidden>
-        <div class="envelope">
-          <img class="layer back" src="assets/env-back.webp" alt="">
-          <div class="glow"></div>
-          <img class="layer front" src="assets/env-front.webp" alt="">
-          <div class="flap"><img class="layer out" src="assets/env-flap.webp" alt=""><img class="layer in" src="assets/env-flapin.webp" alt=""></div>
-          <button class="seal" id="seal" aria-label="break the wax seal and open the envelope"><span class="half a"></span><span class="half b"></span><svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M53 2 47 19l7 9-10 13 9 10-6 12 8 11-7 10 4 12"/></svg></button>
+      <div class="letter open" id="letter">
+        <span class="blooms behind" aria-hidden="true"><i style="--f:3"></i><i style="--f:0"></i></span>
+        <div class="page" id="note">
+          <canvas class="hello" id="hello" width="498" height="294" role="img" aria-label="hello"></canvas>
+          <p class="line words">I’m purple. I do art direction, UI and 3D for Roblox games.</p>
+          <div class="more" id="more" inert><div>
+            <p class="words">I’m a versatile Roblox developer focused on art direction, game design, and creative production. I take games from early concept to polished, playable experience.</p>
+            <p class="words">My credits include RoCitizens, Cooked! (2.1M+ visits), brand activations for Warner Music Group, and The Voyage, which was showcased at RDC.</p>
+            <ul class="skills" aria-label="what i do"><li>Art direction</li><li>Environments &amp; lighting</li><li>UI design</li><li>3D &amp; texturing</li><li>Game design</li><li>Branding &amp; marketing</li><li>Production &amp; live ops</li><li>Team leadership</li></ul>
+            <p class="words">I’m open to new work, full-time or contract, and I’d love to hear what you’re making.</p>
+            <p class="reach"><span>discord: @obviouslypurple</span><a href="https://x.com/obviouslypurple" target="_blank" rel="noopener">x</a><a href="https://www.roblox.com/users/341680229/profile" target="_blank" rel="noopener">roblox</a><a href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">linktree</a></p>
+            <canvas class="signed" id="signed" width="300" height="150" role="img" aria-label="signed, obviouslypurple"></canvas>
+          </div></div>
+          <button class="read" id="read" aria-expanded="false" aria-controls="more">read more</button>
+          <p class="after"><a class="btn" href="#projects">see my projects</a><a class="btn" href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">say hello</a></p>
         </div>
-        <p class="hint">break the seal</p>
+        <button class="folded" id="folded" aria-label="open the letter" hidden><span class="half"><b></b><img src="img/t/2026logo@3x.webp" alt=""></span></button>
+        <span class="blooms" aria-hidden="true"><i style="--f:2"></i><i style="--f:1"></i><i style="--f:0"></i></span>
       </div>
-      <div class="intro" id="intro">
-        <canvas id="hello" width="498" height="294" role="img" aria-label="hello"></canvas>
-        <p class="line">I’m purple. I do art direction, UI and 3D for Roblox games.</p>
-        <p class="after"><a class="btn" href="#projects">see my projects</a><a class="btn" href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">say hello</a></p>
-      </div>
+      <button class="fold" id="fold" aria-expanded="true" aria-controls="note">close the letter</button>
     </section>
 
     <section class="reel" id="projects">
@@ -110,7 +115,7 @@
 <ul>
 <li>Rebuilt the whole site as one moving picture, in black and white with purple as the only tint. Project pictures always play in full color.</li>
 <li>Added opening titles, where the logo writes itself in light.</li>
-<li>Added a sealed envelope with a purple wax seal. Break it and petals burst out, and a short hello writes itself in the air.</li>
+<li>Added a letter on dark handmade paper. It drifts in, unfolds and writes itself, and flowers bloom at its corners. Read more for the longer version, or fold it shut and open it again.</li>
 <li>Projects now run along a ribbon of film that follows the scroll, with a contact sheet to view all of them at once.</li>
 <li>Each project opens in a theatre behind velvet curtains. The room is lit by whatever is on the screen, and every gallery is a cassette tape.</li>
 <li>Every project has its own link, and pictures load many times faster.</li>

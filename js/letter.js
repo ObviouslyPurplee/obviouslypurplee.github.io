@@ -1,7 +1,7 @@
-/* opening titles, the sealed envelope, and the hello inside it */
+/* opening titles, and the letter that folds open and shut */
 (() => {
   const { $, $$, wait, tween, ease, sound, still, stage: S, world: W } = OP;
-  const root = document.documentElement, hero = $('#top'), mail = $('#mail'), line = $('#intro .line');
+  const root = document.documentElement, hero = $('#top'), letter = $('#letter'), page = $('#note'), folded = $('#folded'), foldBtn = $('#fold'), read = $('#read');
   const L = OP.letter = { state: 'open' };
 
   /* ---------- opening titles: the logo written in light, sparks thrown off the pen ---------- */
@@ -40,52 +40,59 @@
     await wait(350 * quick); L.deliver();
   };
 
-  /* the envelope drops in and lands; the petals feel it */
-  L.deliver = () => {
-    const env = $('.envelope'); mail.style.visibility = 'visible';
-    env.animate([{ transform: 'translateY(-90vh) rotate(-17deg) rotateX(50deg)', easing: 'cubic-bezier(.5,0,.85,.6)' }, { transform: 'translateY(0) rotate(1.6deg)', offset: .52, easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: 'translateY(-15px) rotate(-.7deg)', offset: .7, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: 'translateY(0) rotate(0)', offset: .86 }, { transform: 'none' }], { duration: 1150 });
-    $('.hint').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 1000, fill: 'backwards' });
-    setTimeout(() => { W.gust = 1.5; sound.paper(); }, 600);
+  /* words soak into the paper one after another */
+  $$('.words', page).forEach(p => { p.innerHTML = p.textContent.split(' ').map((w, i) => `<span style="--i:${i}">${w}</span>`).join(' '); });
+
+  const show = open => {
+    page.style.visibility = open ? '' : 'hidden'; page.inert = !open; folded.hidden = open;
+    foldBtn.textContent = open ? 'close the letter' : 'open the letter'; foldBtn.setAttribute('aria-expanded', open); L.state = open ? 'open' : 'shut';
   };
+  const bloom = open => { letter.classList.toggle('open', open); letter.classList.toggle('shut', !open); };
 
-  /* ---------- sealing ---------- */
-  L.seal = () => { L.state = 'sealed'; hero.classList.add('sealed', 'writing'); mail.hidden = false; mail.style.visibility = 'hidden'; };
-  L.lay = () => { mail.hidden = true; hero.classList.remove('sealed', 'writing'); L.state = 'open'; OP.ink($('#hello'), 'hello', { ms: 0 }); };
-
-  const crumbs = seal => {
-    const r = seal.offsetWidth;
-    for (let i = 0; i < 20; i++) {
-      const c = document.createElement('i'), a = Math.random() * 6.28, d = r * (.15 + Math.random() * .3), s = 4 + Math.random() * 11, v = 60 + Math.random() * 190; c.className = 'crumb';
-      c.style.cssText = `width:${s}px;height:${s * (.6 + Math.random() * .6)}px;left:calc(50% + ${Math.cos(a) * d}px);top:calc(60% + ${Math.sin(a) * d}px);clip-path:polygon(${[0, 1, 2, 3, 4].map(k => `${50 + 50 * Math.cos(k * 1.257 + Math.random() * .6)}% ${50 + 50 * Math.sin(k * 1.257 + Math.random() * .6)}%`).join()})`;
-      seal.parentNode.append(c); const dx = Math.cos(a) * v, up = -40 - Math.random() * 120, T = 900 + Math.random() * 500;
-      c.animate([{ transform: 'none' }, { transform: `translate(${dx * .45}px,${up}px) rotate(${Math.random() * 300}deg)`, offset: .3, easing: 'cubic-bezier(.4,0,1,.7)' }, { transform: `translate(${dx}px,${430 + Math.random() * 200}px) rotate(${Math.random() * 900}deg)`, opacity: 1, offset: .95 }, { transform: `translate(${dx}px,640px)`, opacity: 0 }], { duration: T, easing: 'cubic-bezier(0,.6,.5,1)', fill: 'forwards' }).finished.then(() => c.remove());
-    }
+  /* a copy of the page is cut along its middle, and the lower half swings on the crease */
+  const crease = async open => {
+    const copy = () => { const c = page.cloneNode(true), from = $$('canvas', page); c.classList.add('dry'); c.style.cssText = `height:${page.offsetHeight}px;visibility:visible`; $$('canvas', c).forEach((v, i) => v.getContext('2d').drawImage(from[i], 0, 0)); [c, ...$$('[id]', c)].forEach(e => e.removeAttribute('id')); return c; };
+    const make = (cls, ...kids) => { const e = document.createElement('div'); e.className = cls; e.append(...kids); return e; };
+    const sides = [make('side', copy()), make('side', copy())], top = make('pane', sides[0]), low = make('pane low', sides[1], $('.half', folded).cloneNode(true)), all = make('folding', top, low);
+    all.inert = true; all.setAttribute('aria-hidden', 'true'); page.after(all); page.style.visibility = 'hidden'; folded.hidden = true;
+    const o = { duration: open ? 1150 : 900, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both', direction: open ? 'reverse' : 'normal' };
+    sides[0].animate({ filter: ['brightness(1)', 'brightness(.55)', 'brightness(.4)'] }, o); sides[1].animate({ filter: ['brightness(1)', 'brightness(.6)', 'brightness(.6)'] }, o);
+    all.animate({ transform: ['translateY(0)', 'translateY(25%)'] }, o);
+    await low.animate({ transform: ['rotateX(0deg)', 'rotateX(179.6deg)'] }, o).finished;
+    show(open); all.remove();
   };
 
   L.open = async () => {
-    if (L.state !== 'sealed') return; L.state = 'opening'; mail.classList.add('opening');
-    const seal = $('#seal'), env = $('.envelope'), [a, b] = $$('.half', seal), flap = $('.flap'), go = (el, k, o) => el.animate(k, { fill: 'forwards', ...o }).finished;
-    // a crack runs down the wax, it gives, and both halves drop away
-    sound.crack(); seal.style.scale = 1; go($('path', seal), { strokeDashoffset: [1, 0] }, { duration: 170 });
-    await go(seal, { transform: ['none', 'translate(-3px,1px) rotate(-2deg)', 'translate(3px,-2px) rotate(2deg)', 'translate(-2px,2px)', 'none'] }, { duration: 260 });
-    $('svg', seal).style.display = 'none'; crumbs(seal); W.gust = .8;
-    go(a, [{ transform: 'none' }, { transform: 'translate(-22%,-14%) rotate(-16deg)', offset: .25, easing: 'cubic-bezier(.5,0,1,.6)' }, { transform: 'translate(-70%,460%) rotate(-120deg)' }], { duration: 950, easing: 'cubic-bezier(.1,.8,.4,1)' });
-    go(b, [{ transform: 'none' }, { transform: 'translate(24%,-8%) rotate(14deg)', offset: .25, easing: 'cubic-bezier(.5,0,1,.6)' }, { transform: 'translate(90%,480%) rotate(150deg)' }], { duration: 1050, easing: 'cubic-bezier(.1,.8,.4,1)' });
-    await wait(330); sound.paper();
-    // the flap swings up over the top edge, then lies back
-    setTimeout(() => { flap.style.zIndex = 1; }, 420);
-    await go(flap, [{ transform: 'perspective(1500px) rotateX(0deg)' }, { transform: 'perspective(1500px) rotateX(186deg)', offset: .82 }, { transform: 'perspective(1500px) rotateX(180deg)' }], { duration: 880, easing: 'cubic-bezier(.5,0,.25,1)' });
-    // light and petals pour out, the envelope falls away, and the hello writes itself where it was
-    const m = env.getBoundingClientRect(); go($('.glow'), { opacity: [0, 1, 0], transform: ['scale(.3)', 'scale(1)', 'scale(1.5)'] }, { duration: 1300, easing: 'ease-out' });
-    W.burst && W.burst(m.left + m.width / 2, m.top + m.height * .12); sound.shine(.9); await wait(420);
-    const top = mail.offsetTop, tall = mail.offsetHeight; Object.assign(mail.style, { position: 'absolute', left: 0, right: 0, top: top + 'px', height: tall + 'px' });
-    env.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(70vh) rotate(9deg)', opacity: 1, offset: .9 }, { transform: 'translateY(80vh) rotate(10deg)', opacity: 0 }], { duration: 850, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' }).finished.then(() => { mail.hidden = true; });
-    const text = line.textContent; line.textContent = ''; const seen = line.appendChild(document.createTextNode('')), rest = Object.assign(document.createElement('span'), { className: 'ghost', textContent: text }); line.append(rest);
-    hero.classList.remove('sealed'); await wait(380); sound.pen(); await OP.ink($('#hello'), 'hello', { ms: 1150 });
-    // every letter has its place from the start, so nothing shifts while it types
-    for (let i = 0; i < text.length && !hurryUp;) { i = Math.min(text.length, i + 2); seen.nodeValue = text.slice(0, i); rest.textContent = text.slice(i); const c = text.slice(i - 2, i); /\S/.test(c) ? sound.key() : sound.space(); await wait(/[.,:]/.test(c) ? 90 : 20 + Math.random() * 16); }
-    line.textContent = text; hero.classList.remove('writing'); L.state = 'open';
+    if (L.state !== 'shut') return; L.state = 'moving'; bloom(true); sound.paper();
+    if (still) show(true); else { W.gust = .7; await crease(true); }
+    page.classList.add('dry');
   };
-  let hurryUp = false; addEventListener('keydown', e => { if (e.key === 'Escape') hurryUp = true; });
-  $('#seal').onclick = L.open; L.finishNow = () => { hurryUp = true; };
+  L.shut = async () => {
+    if (L.state !== 'open') return; L.state = 'moving';
+    if (page.classList.contains('reading')) { more(false); if (!still) await wait(620); }
+    bloom(false); sound.paper(); if (still) show(false); else { W.gust = .5; await crease(false); }
+  };
+
+  /* the longer version: the sheet grows, and the rest of the letter soaks in */
+  const more = async open => {
+    page.classList.toggle('reading', open); page.classList.toggle('dry', !open); $('#more').inert = !open; read.textContent = open ? 'read less' : 'read more'; read.setAttribute('aria-expanded', open); sound.paper();
+    if (!open) { const y = letter.getBoundingClientRect().top; if (y < 0) scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); return; }
+    await OP.ink($('#signed'), 'logo', { ms: 1500, delay: 900, color: [214, 196, 250] });
+  };
+
+  /* ---------- the first time: it drifts down like a petal, unfolds by itself, and hello is written on it ---------- */
+  L.wait = () => { show(false); bloom(false); L.state = 'waiting'; hero.classList.add('waiting', 'writing'); };
+  L.lay = () => { show(true); bloom(true); page.classList.add('dry'); hero.classList.remove('waiting', 'writing'); OP.ink($('#hello'), 'hello', { ms: 1 }); };
+  L.deliver = async () => {
+    hero.classList.remove('waiting'); page.classList.add('unwritten');
+    await letter.animate([{ transform: 'translate(-9vw,-85vh) rotate(-16deg)' }, { transform: 'translate(7vw,-48vh) rotate(11deg)', offset: .38 }, { transform: 'translate(-3vw,-17vh) rotate(-6deg)', offset: .7 }, { transform: 'none' }], { duration: 1900, easing: 'ease-in-out' }).finished;
+    await wait(160); const m = letter.getBoundingClientRect();
+    L.state = 'moving'; bloom(true); sound.paper(); W.gust = 1.1; W.burst && W.burst(m.left + m.width / 2, m.top + m.height / 2); sound.shine(.9); await crease(true);
+    sound.pen(); L.state = 'writing'; await OP.ink($('#hello'), 'hello', { ms: 1050 });
+    page.classList.remove('unwritten'); await wait(850); hero.classList.remove('writing'); L.state = 'open'; await wait(900); page.classList.contains('reading') || page.classList.add('dry');
+  };
+
+  folded.onclick = async () => { await L.open(); foldBtn.focus({ preventScroll: true }); };
+  foldBtn.onclick = () => L.state === 'open' ? L.shut() : L.open();
+  read.onclick = () => more(!page.classList.contains('reading'));
 })();

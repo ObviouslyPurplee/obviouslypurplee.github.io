@@ -95,7 +95,7 @@
   const jump = (w, how) => { if (w.page !== 'home') return scrollTo(0, 0); if (w.at === 'projects') scrollTo({ top: view === 'film' ? yOf(0) : reel.offsetTop, behavior: how }); else if (w.at === 'top' || w.at === '') scrollTo({ top: 0, behavior: how }); };
   let now_ = { page: 'home' }, keepY = 0, busy = 0;
   const route = async () => {
-    const w = where(), was = now_; if (w.page === was.page && w.id === was.id) { if (w.page === 'home') { mark(w); L.state !== 'open' && w.at === 'projects' && L.finishNow(); jump(w, still ? 'auto' : 'smooth'); } return; }
+    const w = where(), was = now_; if (w.page === was.page && w.id === was.id) { if (w.page === 'home') { mark(w); jump(w, still ? 'auto' : 'smooth'); } return; }
     now_ = w; const my = ++busy;
     if (w.page === 'project') {
       if (was.page !== 'project') { keepY = scrollY; T.back = was.page; } let from = null, pic;
@@ -116,11 +116,11 @@
   addEventListener('hashchange', route);
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { if (a.hash === location.hash) { e.preventDefault(); jump(where(), still ? 'auto' : 'smooth'); } }));
 
-  /* ---------- first load: always begins at the sealed envelope, unless the link points somewhere ---------- */
+  /* ---------- first load: the titles and the letter, unless the link points somewhere ---------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const first = where(); if (/^#(top|projects)?$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); first.at = ''; }
   now_ = first; if (first.page !== 'project') show(first); W.petals = 1; scrollTo(0, 0);
   if (still) { L.lay(); $('#top').classList.add('lit-up'); if (first.page === 'project') T.enter(first.id, null, true); }
-  else if (first.page === 'home') { L.seal(); W.petals = 0; if (S.ok) L.titles(); else { $('#top').classList.add('lit-up'); L.deliver(); } }
-  else { L.seal(); $('#mail').style.visibility = 'visible'; $('#top').classList.add('lit-up'); if (first.page === 'project') { T.back = 'home'; OP.hidePage(true); T.enter(first.id, null, true); } }
+  else if (first.page === 'home') { L.wait(); W.petals = 0; if (S.ok) L.titles(); else { $('#top').classList.add('lit-up'); L.deliver(); } }
+  else { L.lay(); $('#top').classList.add('lit-up'); if (first.page === 'project') { T.back = 'home'; OP.hidePage(true); T.enter(first.id, null, true); } }
 })();
