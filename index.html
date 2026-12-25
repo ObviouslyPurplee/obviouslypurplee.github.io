@@ -17,6 +17,7 @@
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
+<canvas id="garden" aria-hidden="true"></canvas>
 <a class="skip" href="#projects">skip to projects</a>
 
 <div id="page">
@@ -34,30 +35,18 @@
       <div class="mail" id="mail" hidden>
         <div class="envelope">
           <img class="layer back" src="assets/env-back.webp" alt="">
-          <div class="slip"></div>
+          <div class="glow"></div>
           <img class="layer front" src="assets/env-front.webp" alt="">
           <div class="flap"><img class="layer out" src="assets/env-flap.webp" alt=""><img class="layer in" src="assets/env-flapin.webp" alt=""></div>
           <button class="seal" id="seal" aria-label="break the wax seal and open the envelope"><span class="half a"></span><span class="half b"></span><svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M53 2 47 19l7 9-10 13 9 10-6 12 8 11-7 10 4 12"/></svg></button>
         </div>
         <p class="hint">break the seal</p>
       </div>
-      <article class="letter" id="letter">
-        <div class="card" id="turner">
-          <div class="face front">
-            <div class="typed">
-              <h2>hi, i’m purple.</h2>
-              <p>I do art direction, UI and 3D for Roblox games, from first sketch to launch.</p>
-              <p>You may know <strong>RoCitizens</strong>, <strong>Cooked!</strong> or <strong>The Voyage</strong>.</p>
-            </div>
-            <div class="signoff"><div class="stamp-wrap"><svg class="stamp" viewBox="0 0 200 200" role="img" aria-label="stamped: open for work"><defs><filter id="worn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.6 2.75" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter><path id="arcT" d="M100 100m-69 0a69 69 0 0 1 138 0"/><path id="arcB" d="M100 100m-78 0a78 78 0 0 0 156 0"/></defs><g filter="url(#worn)" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="95" stroke-width="5"/><circle cx="100" cy="100" r="87.5" stroke-width="1.5"/><circle cx="100" cy="100" r="58" stroke-width="1.5"/><circle cx="100" cy="100" r="53.5" stroke-width="3"/><g stroke="none" fill="currentColor" text-anchor="middle"><text font-size="15" letter-spacing="2.6"><textPath href="#arcT" startOffset="50%">obviouslypurple</textPath></text><text font-size="12" letter-spacing="2.3"><textPath href="#arcB" startOffset="50%">team op · roblox developer</textPath></text><text x="101" y="86" font-size="13" letter-spacing="2">open for</text><text x="101" y="117" font-size="33" letter-spacing="2" font-weight="700">work</text></g><path d="M66 128h68" stroke-width="2"/><path d="M75 134h50" stroke-width="1"/></g></svg></div><canvas id="signature" width="887" height="388" role="img" aria-label="signed, obviouslypurple"></canvas></div>
-          </div>
-          <div class="face rear" id="rear" inert>
-            <div><h3>what i do</h3><ul class="skills"><li>Art direction</li><li>Environments &amp; lighting</li><li>UI design</li><li>3D &amp; texturing</li><li>Game design</li><li>Branding &amp; marketing</li><li>Production &amp; live ops</li></ul></div>
-            <div><h3>say hello</h3><dl class="reach"><dt>discord</dt><dd>@obviouslypurple</dd><dt>x</dt><dd><a href="https://x.com/obviouslypurple" target="_blank" rel="noopener">@obviouslypurple</a></dd><dt>roblox</dt><dd><a href="https://www.roblox.com/users/341680229/profile" target="_blank" rel="noopener">obviouslypurple</a></dd><dt>everything else</dt><dd><a href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">linktr.ee/<wbr>obviouslypurple</a></dd></dl></div>
-          </div>
-        </div>
-      </article>
-      <p class="after"><button class="btn" id="flip" aria-pressed="false">turn it over</button><a class="btn" id="onward" href="#projects">see my projects</a></p>
+      <div class="intro" id="intro">
+        <canvas id="hello" width="498" height="294" role="img" aria-label="hello"></canvas>
+        <p class="line">I’m purple. I do art direction, UI and 3D for Roblox games.</p>
+        <p class="after"><a class="btn" href="#projects">see my projects</a><a class="btn" href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">say hello</a></p>
+      </div>
     </section>
 
     <section class="reel" id="projects">
@@ -92,6 +81,7 @@
 </div>
 
 <div class="grain" aria-hidden="true"></div>
+<div id="mono" aria-hidden="true" hidden></div>
 <canvas id="stage" aria-hidden="true"></canvas>
 
 <section id="theatre" aria-label="project theatre" hidden>
@@ -120,11 +110,11 @@
 <ul>
 <li>Rebuilt the whole site as one moving picture, in black and white with purple as the only tint. Project pictures always play in full color.</li>
 <li>Added opening titles, where the logo writes itself in light.</li>
-<li>Added a sealed envelope with a purple wax seal. Break it and a small card slides out, types itself, and gets stamped. The back has skills and contact details.</li>
+<li>Added a sealed envelope with a purple wax seal. Break it and petals burst out, and a short hello writes itself in the air.</li>
 <li>Projects now run along a ribbon of film that follows the scroll, with a contact sheet to view all of them at once.</li>
 <li>Each project opens in a theatre behind velvet curtains. The room is lit by whatever is on the screen, and every gallery is a cassette tape.</li>
 <li>Every project has its own link, and pictures load many times faster.</li>
-<li>Reworked the mood switch. Click the logo to play the song, and the black and white world floods with color and moves with it.</li>
+<li>Reworked the mood switch. Click the logo to play the song, and the site turns fully black and white while a garden of flowers grows and sways with it.</li>
 <li>Added a shimmer of sound as the logo lights up.</li>
 <li>Added a plugins page, looked after by the bunny from Bunny Hop until the plugins arrive.</li>
 </ul>
@@ -185,6 +175,7 @@
 <script src="js/sound.js"></script>
 <script src="js/ink.js"></script>
 <script src="js/music.js"></script>
+<script src="js/garden.js"></script>
 <script src="js/gl.js"></script>
 <script src="js/world.js"></script>
 <script src="js/stage.js"></script>

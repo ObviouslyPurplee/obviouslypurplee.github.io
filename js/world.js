@@ -24,19 +24,14 @@
       vec3 c=vec3(.030,.029,.031)+vec3(.36,.35,.355)*cone*rays*(.16+.95*m)*(1.-.62*uShow)*uFlick;
       // the frame in the gate lights the smoke behind it with its own colours
       vec2 g=(uv-uAt)*vec2(as,1.);c+=uGlow*(exp(-dot(g,g)*2.6)*.55*(.35+.9*m))*uShow;
-      if(uMus>0.){ // the song: colour spreads out from the logo, and the lights move with it
-        vec2 lq=(uv-uLogo)*vec2(as,1.);float rd=length(lq)+.10*(s-.45),R=uMus*(as*.5+1.35);
-        float n1=smoothstep(.34,.62,fbm(p*.0075+vec2(uT*.0021,-uT*.0013))),n2=smoothstep(.46,.68,fbm(p*.0115+vec2(-uT*.0017,uT*.0023)+.4));
-        vec3 pal=mix(mix(vec3(.24,.07,.72),vec3(.80,.10,.46),n1),vec3(1.,.55,.16),n2*.62);
-        vec3 e=vec3(.045,.018,.085)+pal*(.13+.52*m)*(.50+.75*uAud.x)*(.55+.55*uv.y);
-        for(int i=0;i<5;i++){ // five stage lights, swinging
-          float k=float(i)-2.;vec2 b=p-vec2(k*.36,1.12);float an=atan(b.x,-b.y)+k*.10-.42*sin(uT*.55+k*1.9)*(.6+.4*sin(uT*.21+k));
-          float lv=i==0||i==3?uAud.x:(i==2?uAud.y:uAud.z);vec3 col=i==0||i==4?vec3(1.,.30,.66):(i==2?vec3(1.,.74,.34):vec3(.52,.30,1.));
-          e+=col*exp(-an*an*210.)*smoothstep(1.75,.05,length(b))*(.20+.80*m)*(.16+.95*lv);}
-        float line=0.;for(int i=0;i<3;i++){float k=float(i),y=.15+.035*k+(.016+.075*(i==0?uAud.x:i==1?uAud.y:uAud.z))*sin(p.x*(4.2+k*1.7)+uT*(1.5+k*.6))*sin(p.x*1.3-uT*.5+k);line+=.0021/(abs(uv.y-y)+.0022)*(.35+.65*uAud.y);}
-        e+=mix(vec3(1.,.42,.75),vec3(1.,.80,.42),uv.x)*min(line,1.6)*.42;
-        e*=1.-.50*uShow;float inside=smoothstep(R,R-.30,rd);c=mix(c,e,inside);
-        c+=vec3(1.,.55,.80)*exp(-pow((rd-R)*30.,2.))*(1.-uMus)*.55;}
+      if(uMus>0.){ // the song: an old silver print spreads out from the logo. mist off a meadow, sun through it
+        vec2 lq=(uv-uLogo)*vec2(as,1.);float rd=length(lq),R=uMus*(as*.5+1.35);
+        float mist=fbm(p*vec2(.0055,.012)+vec2(uT*.0016,0.)),low=fbm(p*vec2(.009,.03)+vec2(-uT*.0024,.3));
+        float e=.055+.17*smoothstep(.30,.68,mist)*(.5+.5*uAud.y)+.30*smoothstep(.62,-.05,uv.y)*(.45+.9*smoothstep(.3,.65,low));
+        vec2 b=p-vec2(-as*.42,1.25);float an=atan(b.x,-b.y);float ray=texture(uNoise,vec2(an*.050+uT*.00030,uT*.0006)).g*.62+texture(uNoise,vec2(an*.13-uT*.0005,.4)).r*.38;
+        e+=smoothstep(.36,.78,ray)*smoothstep(2.1,.1,length(b))*(.24+.24*uAud.x);
+        e*=.965+.05*sin(uT*23.)*sin(uT*7.3);e*=1.-.45*uShow;
+        c=mix(c,vec3(e),smoothstep(R,R-.12,rd));c+=vec3(.6)*exp(-pow((rd-R)*34.,2.))*(1.-uMus);}
       c*=1.-.55*pow(length((uv-.5)*vec2(1.05,.9)),2.2);
       c+=(texture(uNoise,gl_FragCoord.xy/256.).a-.5)/170.;
       o=vec4(c,1.);}`);
@@ -94,7 +89,7 @@
       vec3 l=normalize(vec3(-.2,.95,.35));float dif=max(dot(n,l),0.),thru=max(dot(-n,l),0.);
       float vein=.5+.5*sin(vG.x*26./(1.1+y)+sin(vG.y*3.)*1.2);
       vec3 base=mix(vec3(.36,.17,.62),vec3(.86,.78,.95),smoothstep(.02,.78,y+.18*abs(vG.x)));
-      vec3 warm=vH<.34?vec3(1.,.70,.26):(vH<.68?vec3(1.,.34,.62):vec3(.62,.38,1.));base=mix(base,warm*(.55+.6*base.g),uMus);
+      base=mix(base,vec3(dot(base,vec3(.4,.4,.2))*(1.05+.35*vH)),uMus);
       vec3 c=base*(.16+.22*uMus+.80*dif+.50*thru)*(1.-.07*vein*(1.-vS));
       c+=pow(max(dot(n,normalize(l+vec3(0.,0.,1.))),0.),22.)*.10;
       o=vec4(c,a*uAlpha);}`);
@@ -227,7 +222,7 @@
       const k = (5.2 - p.z) / 5.2, bx = vx * k * 1.08, by = vy * k * 1.1;
       if (p.y === 0 && p.x === 0) { p.x = p.u * bx; p.y = (p.q * 2 - 1) * by; }
       const sway = Math.sin(t * .8 + p.ph) * .16 + .05; const away = p.x >= 0 ? 1 : -1;
-      p.x += (sway + away * W.gust * 1.6 / k) * dt; p.y += (-p.v + Math.sin(t * 1.3 + p.ph * 2) * .06 + W.gust * .55 + W.scrollV * .0011 * k) * dt;
+      const drag = Math.exp(-dt * 1.7); p.kx *= drag; p.ky *= drag; p.x += p.kx * dt; p.y += p.ky * dt; p.x += (sway + away * W.gust * 1.6 / k) * dt; p.y += (-p.v + Math.sin(t * 1.3 + p.ph * 2) * .06 + W.gust * .55 + W.scrollV * .0011 * k) * dt;
       for (let a = 0; a < 3; a++) p.r[a] += p.w[a] * dt * (1 + W.gust * 3 + Math.abs(W.scrollV) * .0008);
       if (p.y < -by) { p.y = by; p.x = (R() * 2 - 1) * bx; } if (p.y > by * 1.02) p.y = -by; if (p.x > bx) p.x = -bx; if (p.x < -bx) p.x = bx;
       inst.set([p.x, p.y, p.z, p.s * (p.z > 1 ? 1.15 * (1 - smooth(W.show * 1.6)) : 1.25) * vy / 1.6, p.r[0], p.r[1], p.r[2], p.ph], i * 8);
@@ -239,6 +234,8 @@
     // slow machine: quietly render fewer pixels rather than drop frames
     if (raw > .03 && !OP.steady) { if (++slow > 50 && W.quality > .5) { W.quality -= .2; slow = 0; resize(); } } else if (slow) slow -= .5;
   };
+  /* every petal is gathered up and thrown out of one point on the screen */
+  W.burst = (px, py) => { const v = 5.2 / focal, a = w / h; petals.forEach(p => { if (p.z > 1) return; const k = (5.2 - p.z) / 5.2, t = (R() - .5) * 2.5, s = (1.1 + R() * 2.3) * v * k; p.x = (px / w * 2 - 1) * a * v * k + (R() - .5) * .2 * v; p.y = (1 - py / h * 2) * v * k; p.kx = Math.sin(t) * s * 1.35; p.ky = Math.cos(t) * s; }); W.gust = .5; };
   W.petals = 0; W.scrollV = 0; W.logo = [innerWidth / 2, 60]; W.cell = () => null;
   W.list = frames;
 })();

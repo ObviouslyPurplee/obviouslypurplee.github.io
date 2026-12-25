@@ -72,7 +72,7 @@
     const y = scrollY, dy = y - lastY; lastY = y; vel += (dy / Math.max(dt, .008) - vel) * .2; if (Math.abs(vel) < 1) vel = 0;
     M.step(dt);
     if (!OP.pageHidden) {
-      B.frame(now, dt);
+      B.frame(now, dt); OP.garden.low = home.hidden ? 0 : OP.smooth((1 - gate.getBoundingClientRect().top / innerHeight) * 1.6); OP.garden.frame(now, dt);
       if (Math.abs(dy) > 2) { hideAt += dy; if (dy > 0 && hideAt < 0 || dy < 0 && hideAt > 0) hideAt = dy; } const away = y > 120 && hideAt > 30; bar.classList.toggle('away', away); gate.classList.toggle('under-bar', !away && view === 'film');
       if (W.ok) {
         W.scrollV = clamp(vel, -4000, 4000); const g = gate.getBoundingClientRect(), H = innerHeight;

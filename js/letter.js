@@ -1,9 +1,8 @@
-/* opening titles, the sealed envelope, and the card that types itself */
+/* opening titles, the sealed envelope, and the hello inside it */
 (() => {
   const { $, $$, wait, tween, ease, sound, still, stage: S, world: W } = OP;
-  const root = document.documentElement, hero = $('#top'), mail = $('#mail'), letter = $('#letter');
+  const root = document.documentElement, hero = $('#top'), mail = $('#mail'), line = $('#intro .line');
   const L = OP.letter = { state: 'open' };
-  const INK = [58, 28, 104];
 
   /* ---------- opening titles: the logo written in light, sparks thrown off the pen ---------- */
   L.titles = async () => {
@@ -50,8 +49,8 @@
   };
 
   /* ---------- sealing ---------- */
-  L.seal = () => { L.state = 'sealed'; hero.classList.add('sealed', 'unstamped'); mail.hidden = false; mail.style.visibility = 'hidden'; };
-  L.lay = () => { mail.hidden = true; hero.classList.remove('sealed', 'unstamped'); L.state = 'open'; OP.ink($('#signature'), 'logo', { ms: 0, color: INK }); };
+  L.seal = () => { L.state = 'sealed'; hero.classList.add('sealed', 'writing'); mail.hidden = false; mail.style.visibility = 'hidden'; };
+  L.lay = () => { mail.hidden = true; hero.classList.remove('sealed', 'writing'); L.state = 'open'; OP.ink($('#hello'), 'hello', { ms: 0 }); };
 
   const crumbs = seal => {
     const r = seal.offsetWidth;
@@ -65,7 +64,7 @@
 
   L.open = async () => {
     if (L.state !== 'sealed') return; L.state = 'opening'; mail.classList.add('opening');
-    const seal = $('#seal'), env = $('.envelope'), [a, b] = $$('.half', seal), flap = $('.flap'), slip = $('.slip'), go = (el, k, o) => el.animate(k, { fill: 'forwards', ...o }).finished;
+    const seal = $('#seal'), env = $('.envelope'), [a, b] = $$('.half', seal), flap = $('.flap'), go = (el, k, o) => el.animate(k, { fill: 'forwards', ...o }).finished;
     // a crack runs down the wax, it gives, and both halves drop away
     sound.crack(); seal.style.scale = 1; go($('path', seal), { strokeDashoffset: [1, 0] }, { duration: 170 });
     await go(seal, { transform: ['none', 'translate(-3px,1px) rotate(-2deg)', 'translate(3px,-2px) rotate(2deg)', 'translate(-2px,2px)', 'none'] }, { duration: 260 });
@@ -73,46 +72,20 @@
     go(a, [{ transform: 'none' }, { transform: 'translate(-22%,-14%) rotate(-16deg)', offset: .25, easing: 'cubic-bezier(.5,0,1,.6)' }, { transform: 'translate(-70%,460%) rotate(-120deg)' }], { duration: 950, easing: 'cubic-bezier(.1,.8,.4,1)' });
     go(b, [{ transform: 'none' }, { transform: 'translate(24%,-8%) rotate(14deg)', offset: .25, easing: 'cubic-bezier(.5,0,1,.6)' }, { transform: 'translate(90%,480%) rotate(150deg)' }], { duration: 1050, easing: 'cubic-bezier(.1,.8,.4,1)' });
     await wait(330); sound.paper();
-    // the flap swings up over the top edge, then falls behind the letter
+    // the flap swings up over the top edge, then lies back
     setTimeout(() => { flap.style.zIndex = 1; }, 420);
     await go(flap, [{ transform: 'perspective(1500px) rotateX(0deg)' }, { transform: 'perspective(1500px) rotateX(186deg)', offset: .82 }, { transform: 'perspective(1500px) rotateX(180deg)' }], { duration: 880, easing: 'cubic-bezier(.5,0,.25,1)' });
-    // the card slides up out of the envelope, comes forward, and the envelope drops away behind it
-    slip.style.opacity = 1; await go(slip, { transform: ['none', 'translateY(-78%)'] }, { duration: 640, easing: 'cubic-bezier(.4,0,.3,1)' });
-    const from = slip.getBoundingClientRect(), top = mail.offsetTop, tall = mail.offsetHeight;
-    Object.assign(mail.style, { position: 'absolute', left: 0, right: 0, top: top + 'px', height: tall + 'px' }); hero.classList.remove('sealed'); const pieces = prepare();
-    slip.style.visibility = 'hidden'; const r = letter.getBoundingClientRect();
+    // light and petals pour out, the envelope falls away, and the hello writes itself where it was
+    const m = env.getBoundingClientRect(); go($('.glow'), { opacity: [0, 1, 0], transform: ['scale(.3)', 'scale(1)', 'scale(1.5)'] }, { duration: 1300, easing: 'ease-out' });
+    W.burst && W.burst(m.left + m.width / 2, m.top + m.height * .12); sound.shine(.9); await wait(420);
+    const top = mail.offsetTop, tall = mail.offsetHeight; Object.assign(mail.style, { position: 'absolute', left: 0, right: 0, top: top + 'px', height: tall + 'px' });
     env.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(70vh) rotate(9deg)', opacity: 1, offset: .9 }, { transform: 'translateY(80vh) rotate(10deg)', opacity: 0 }], { duration: 850, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' }).finished.then(() => { mail.hidden = true; });
-    sound.paper(); W.gust = .6;
-    await letter.animate([{ transform: `translate(${from.left + from.width / 2 - r.left - r.width / 2}px,${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${from.width / r.width},${from.height / r.height})` }, { transform: 'translateY(-16px) scale(1.03) rotate(-.8deg)', offset: .62, easing: 'cubic-bezier(.4,0,.3,1)' }, { transform: 'none' }], { duration: 950, easing: 'cubic-bezier(.4,0,.2,1)' }).finished;
-    await type(pieces); await finish();
+    const text = line.textContent; line.textContent = ''; const seen = line.appendChild(document.createTextNode('')), rest = Object.assign(document.createElement('span'), { className: 'ghost', textContent: text }); line.append(rest);
+    hero.classList.remove('sealed'); await wait(380); sound.pen(); await OP.ink($('#hello'), 'hello', { ms: 1150 });
+    // every letter has its place from the start, so nothing shifts while it types
+    for (let i = 0; i < text.length && !hurryUp;) { i = Math.min(text.length, i + 2); seen.nodeValue = text.slice(0, i); rest.textContent = text.slice(i); const c = text.slice(i - 2, i); /\S/.test(c) ? sound.key() : sound.space(); await wait(/[.,:]/.test(c) ? 90 : 20 + Math.random() * 16); }
+    line.textContent = text; hero.classList.remove('writing'); L.state = 'open';
   };
-
-  /* ---------- typing. every line is laid out from the start, so nothing shifts while it types ---------- */
-  let hurryUp = false;
-  addEventListener('keydown', e => { if (e.key === 'Escape') hurryUp = true; });
-  const prepare = () => {
-    const w = document.createTreeWalker($('.typed', letter), NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeValue.trim() ? 1 : 2 }), out = []; while (w.nextNode()) out.push(w.currentNode);
-    return out.map(n => { const text = n.nodeValue, seen = document.createTextNode(''), rest = document.createElement('span'); rest.className = 'ghost'; rest.textContent = text; n.replaceWith(seen, rest); return { text, seen, rest, block: rest.closest('p,h2') }; });
-  };
-  const type = async pieces => {
-    hurryUp = false; const caret = Object.assign(document.createElement('span'), { className: 'caret' }); let block;
-    for (const p of pieces) {
-      p.rest.before(caret); if (block !== p.block) { if (block && !hurryUp) { sound.line(); await wait(130); } block = p.block; }
-      for (let i = 0; i < p.text.length && !hurryUp;) { i = Math.min(p.text.length, i + 2); p.seen.nodeValue = p.text.slice(0, i); p.rest.textContent = p.text.slice(i); const c = p.text.slice(i - 2, i); /\S/.test(c) ? sound.key() : sound.space(); await wait(/[.,:]/.test(c) ? 90 : 20 + Math.random() * 16); }
-      p.rest.replaceWith(document.createTextNode(p.text.slice(p.seen.length)));
-    }
-    caret.remove(); letter.normalize();
-  };
-  const finish = async () => {
-    await wait(260); letter.classList.add('thump'); hero.classList.remove('unstamped'); setTimeout(() => { sound.thud(); W.gust = 2.1; }, 320); await wait(780); sound.pen(); L.state = 'open';
-    await OP.ink($('#signature'), 'logo', { ms: 1300, color: INK });
-  };
-
-  /* the card has a back. the button turns it, and so does a click on the card itself */
-  const flip = $('#flip'), card = $('#turner'), rear = $('#rear'); let over = false;
-  const turn = () => {
-    if (L.state !== 'open') return; over = !over; hero.classList.toggle('over', over); rear.inert = !over; $('.face.front').inert = over; flip.setAttribute('aria-pressed', over); flip.textContent = over ? 'turn it back' : 'turn it over'; sound.paper(); W.gust = .7;
-  };
-  flip.onclick = turn; card.onclick = e => { if (!e.target.closest('a') && !String(getSelection())) turn(); };
+  let hurryUp = false; addEventListener('keydown', e => { if (e.key === 'Escape') hurryUp = true; });
   $('#seal').onclick = L.open; L.finishNow = () => { hurryUp = true; };
 })();

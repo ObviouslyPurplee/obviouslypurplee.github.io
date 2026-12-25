@@ -12,7 +12,7 @@
   if (!G) { document.documentElement.classList.add('no-stage'); canvas.remove(); return; }
   const { gl } = G;
   const prog = G.program(OP.FSQ, `uniform vec2 uRes;uniform vec4 uRect;uniform sampler2D uA,uB,uNoise,uRoom,uHouse,uVelvet;
-    uniform float uArA,uArB,uMix,uT,uCurtain,uIris,uRoomOn,uHouseOn,uZoom,uPicOn,uHold,uFlick,uPx,uCap,uCue,uKind;uniform vec3 uL,uM,uR;out vec4 o;
+    uniform float uArA,uArB,uMix,uT,uCurtain,uIris,uRoomOn,uHouseOn,uZoom,uPicOn,uHold,uFlick,uPx,uCap,uCue,uKind,uMono;uniform vec3 uL,uM,uR;out vec4 o;
     vec3 pic(sampler2D s,vec2 t,float ar){ // shown whole on the screen, never cropped (only while it is being carried there)
       float a=uRect.z/uRect.w;vec2 q=(t-.5)*mix(ar>a?vec2(1.,ar/a):vec2(a/ar,1.),ar>a?vec2(a/ar,1.):vec2(1.,ar/a),uHold)+.5;
       vec2 e=smoothstep(vec2(0.),vec2(.0016),q)*smoothstep(vec2(0.),vec2(.0016),1.-q);return texture(s,q).rgb*e.x*e.y;}
@@ -54,7 +54,7 @@
         room+=((uL+uM+uR)/3.*.8+.05)*beam*(.05+.16*smoothstep(.35,.8,dust))*lw;
         // keep the reading area dark and quiet
         room*=mix(1.,.20,smoothstep(uRect.y+uRect.w+2.,uRect.y+uRect.w+uCap,px.y)*(1.-uHouseOn*.8));
-        room*=fall;room+=n*.016;
+        room*=fall;room=mix(room,vec3(dot(room,vec3(.35,.5,.15))),uMono);room+=n*.016;
         vec2 d=abs(px-c0)-uRect.zw*.5;float outside=max(d.x,d.y);
         vec3 scr=vec3(.016,.015,.017)+uHouseOn*.05;scr=mix(scr,screen(t),uPicOn);
         if(uHold<.5){float in_=clamp(.5-outside,0.,1.);room=mix(room*smoothstep(-1.,7.*uPx,outside),scr,in_);}
@@ -73,7 +73,7 @@
           l=mix(l,smoothstep(.02,.62,l)*.9,sq*.6);
           vec3 vel=mix(vec3(.030,.010,.058),vec3(.27,.13,.45),smoothstep(.0,.62,l))*(.30+.95*l);vel+=vec3(.55,.42,.72)*pow(l,3.)*.20;
           vel*=.62+.5*smoothstep(1.05,.15,length(vec2(d*.8,y-.62)));vel*=.35+.65*smoothstep(0.,.05,u*(1.-lead)+.012);
-          vel+=n*.022;
+          vel=mix(vel,vec3(dot(vel,vec3(.5,.3,.6))),uMono);vel+=n*.022;
           float edge=clamp(u*(1.-lead)*hw/uPx,0.,1.);col=mix(col,vec4(vel,1.),edge);
         }else{float sh=exp(-(lead-d)*hw/(46.*uPx));col.rgb*=1.-.6*sh;col.a=max(col.a,.55*sh*uCurtain);}
       }
@@ -128,7 +128,7 @@
     gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform4f(u.uRect, r[0] * d, r[1] * d, r[2] * d, r[3] * d);
     const f = (k, v) => gl.uniform1f(u[k], v);
     f('uArA', A ? A.tex.w / A.tex.h : 1.78); f('uArB', B ? B.tex.w / B.tex.h : 1.78); f('uMix', mixv); f('uT', T % 600); f('uCurtain', S.curtain); f('uIris', S.iris); f('uRoomOn', S.room); f('uHouseOn', S.house);
-    f('uZoom', S.zoom); f('uPicOn', S.pic); f('uHold', S.hold); f('uFlick', S.hold ? 1 : flick + .01); f('uPx', d); f('uCap', 46 * d); f('uCue', cue); f('uKind', kind);
+    f('uZoom', S.zoom); f('uPicOn', S.pic); f('uHold', S.hold); f('uFlick', S.hold ? 1 : flick + .01); f('uPx', d); f('uCap', 46 * d); f('uCue', cue); f('uKind', kind); f('uMono', OP.music.k);
     const M = OP.music, up = 1 + M.bass * M.k * .7; [u.uL, u.uM, u.uR].forEach((loc, z) => gl.uniform3f(loc, lights[z][0] * up, lights[z][1] * up, lights[z][2] * up));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (raw > .03 && !OP.steady) { if (++slow > 50 && q > .5) { q -= .2; slow = 0; resize(); } } else if (slow) slow -= .5;
