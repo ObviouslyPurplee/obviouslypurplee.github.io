@@ -63,13 +63,13 @@
 
   /* from: the rectangle of the frame that was clicked, if there was one. instant: start behind closed curtains (someone followed a link) */
   T.enter = async (id, from, instant) => {
-    const my = ++run; p = OP.byId[id]; tape = 0; i = 0; left = 0; T.live = false; T.open = id; setPause(false); cap.innerHTML = ''; delete cap.dataset.now;
+    const my = ++run; p = OP.byId[id]; tape = 0; i = 0; left = 0; T.live = false; T.leaving = false; T.open = id; setPause(false); cap.innerHTML = ''; delete cap.dataset.now;
     $('#showing').textContent = p.title; const play = $('#play'); play.hidden = !p.play; if (p.play) play.href = p.play;
     $('#notes-title').textContent = p.title; $('#notes-role').textContent = p.role; $('#notes-body').innerHTML = p.about; $('#card-title').textContent = p.title; $('#card-role').textContent = p.role;
     drawShelf(); threadStrip(); th.classList.remove('lit'); leader.style.opacity = 0; $('#card').classList.remove('in');
     th.hidden = false; th.classList.toggle('solo', p.tapes.length < 2); place();
     const live = () => my === run;
-    if (!S.ok) { th.classList.add('lit'); T.live = true; setPic(); say(0); sound.startReel(); return; }
+    if (!S.ok) { OP.hidePage(true); th.classList.add('lit'); T.live = true; setPic(); say(0); sound.startReel(); return; }
 
     S.preload(p.tapes[0].frames[0]);
     if (from) { // lift the frame off the film and hold it in front while the curtains close behind it
@@ -96,16 +96,16 @@
     if (await setPic('cut') && my === run) arm();
   };
   /* impatient? click the screen (or press space) to jump straight to the pictures */
-  T.skip = () => { if (T.live || !p) return; run++; ['rect', 'curtain', 'house', 'zoom', 'pic', 'sweep'].forEach(k => tween(k, 0, () => {})); OP.hidePage(true); S.hold = 0; S.curtain = 0; S.house = 0; S.zoom = 1; S.pic = 1; S.room = 1; S.rect = rectOf(screen); S.clear(); S.roomReady(); sound.startReel(); begin(); };
+  T.skip = () => { if (T.live || T.leaving || !T.open) return; run++; ['rect', 'curtain', 'house', 'zoom', 'pic', 'sweep'].forEach(k => tween(k, 0, () => {})); OP.hidePage(true); S.hold = 0; S.curtain = 0; S.house = 0; S.zoom = 1; S.pic = 1; S.room = 1; S.rect = rectOf(screen); S.clear(); S.roomReady(); sound.startReel(); begin(); };
   screen.onclick = () => T.live ? OP.enlarge(p.tapes[tape].frames, i, p.tapes[tape].name) : T.skip();
 
   T.leave = async () => {
-    const my = ++run; T.live = false; clearTimeout(timer); clearTimeout(cueT); lead.classList.remove('run'); closeNotes(); sound.stopReel(true); th.classList.remove('lit'); leader.style.opacity = 0; $('#card').classList.remove('in');
+    const my = ++run; T.live = false; T.leaving = true; clearTimeout(timer); clearTimeout(cueT); lead.classList.remove('run'); closeNotes(); sound.stopReel(true); th.classList.remove('lit'); leader.style.opacity = 0; $('#card').classList.remove('in');
     if (S.ok) {
       sound.curtain(1); tween('house', 700, v => { S.house = Math.max(S.house, v * .6); }); await tween('curtain', 1000, v => { S.curtain = Math.max(S.curtain, v); }); if (my !== run) return;
       S.room = 0; S.pic = 0; S.hold = 0; S.clear();
     }
-    th.hidden = true; T.open = null; OP.hidePage(false);
+    th.hidden = true; T.open = null; T.leaving = false; OP.hidePage(false);
   };
   T.reveal = async () => { if (!S.ok || !S.curtain) return; const my = run; await wait(120); if (my !== run) return; sound.curtain(1.2); await tween('curtain', 1250, v => { S.curtain = 1 - v; }); };
 
