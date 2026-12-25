@@ -129,7 +129,7 @@
     const f = (k, v) => gl.uniform1f(u[k], v);
     f('uArA', A ? A.tex.w / A.tex.h : 1.78); f('uArB', B ? B.tex.w / B.tex.h : 1.78); f('uMix', mixv); f('uT', T % 600); f('uCurtain', S.curtain); f('uIris', S.iris); f('uRoomOn', S.room); f('uHouseOn', S.house);
     f('uZoom', S.zoom); f('uPicOn', S.pic); f('uHold', S.hold); f('uFlick', S.hold ? 1 : flick + .01); f('uPx', d); f('uCap', 46 * d); f('uCue', cue); f('uKind', kind);
-    gl.uniform3fv(u.uL, lights[0]); gl.uniform3fv(u.uM, lights[1]); gl.uniform3fv(u.uR, lights[2]);
+    const M = OP.music, up = 1 + M.bass * M.k * .7; [u.uL, u.uM, u.uR].forEach((loc, z) => gl.uniform3f(loc, lights[z][0] * up, lights[z][1] * up, lights[z][2] * up));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (raw > .03 && !OP.steady) { if (++slow > 50 && q > .5) { q -= .2; slow = 0; resize(); } } else if (slow) slow -= .5;
   };

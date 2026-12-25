@@ -1,14 +1,21 @@
-/* opening titles, the sealed envelope, and the letter that types itself */
+/* opening titles, the sealed envelope, and the card that types itself */
 (() => {
   const { $, $$, wait, tween, ease, sound, still, stage: S, world: W } = OP;
-  const root = document.documentElement, hero = $('#top'), mail = $('#mail'), letter = $('#letter'), unfold = $('#unfold'), hurry = $('#hurry');
+  const root = document.documentElement, hero = $('#top'), mail = $('#mail'), letter = $('#letter');
   const L = OP.letter = { state: 'open' };
   const INK = [58, 28, 104];
 
   /* ---------- opening titles: the logo written in light, sparks thrown off the pen ---------- */
   L.titles = async () => {
     const box = $('#titles'), ink = $('#titles-ink'), sk = $('#titles-sparks'), x = sk.getContext('2d'), target = $('#logo img');
-    box.hidden = false; root.classList.add('titling'); S.iris = 0; let over = false, sparks = [], last = performance.now();
+    box.hidden = false; root.classList.add('titling'); S.iris = 0;
+    // most browsers keep a page silent until it is clicked. so a small light waits for a click, and if none comes the titles start anyway
+    if (sound.on && !await sound.allowed()) {
+      const spark = $('#spark'); spark.hidden = false;
+      await Promise.race([wait(6000), new Promise(go => ['pointerup', 'keyup'].forEach(e => addEventListener(e, go, { once: true })))]);
+      spark.classList.add('gone'); await wait(180); spark.hidden = true;
+    }
+    let over = false, sparks = [], last = performance.now();
     const skip = () => { over = true; }; const evs = ['pointerdown', 'keydown', 'wheel']; evs.forEach(e => addEventListener(e, skip, { once: true, passive: true }));
     const d = Math.min(devicePixelRatio || 1, 1.5); sk.width = innerWidth * d; sk.height = innerHeight * d; x.scale(d, d);
     let on = true; (function loop(now) {
@@ -21,9 +28,10 @@
       const r = ink.getBoundingClientRect(), k = r.width / w;
       for (let n = 0; n < 5; n++) { const i = px[Math.random() * px.length | 0], a = Math.random() * 6.28, v = 20 + Math.random() * 130, max = .35 + Math.random() * .7; sparks.push({ x: r.left + (i % w) * k, y: r.top + (i / w | 0) * k, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, life: max, max, s: 1 + Math.random() * 1.5, c: Math.random() < .55 ? '200,170,255' : '255,248,235' }); }
     };
+    const hush = sound.shine(2.3);
     const write = OP.ink(ink, 'logo', { ms: 2100, delay: 250, color: [250, 246, 240], spark });
     await Promise.race([write.then(() => wait(420)), (async () => { while (!over) await wait(40); })()]);
-    evs.forEach(e => removeEventListener(e, skip));
+    evs.forEach(e => removeEventListener(e, skip)); if (over) hush();
     // the finished logo flies up to its place in the header while the iris opens
     if (ink.width === 300) ink.style.visibility = 'hidden';
     const a = ink.getBoundingClientRect(), b = target.getBoundingClientRect(), quick = over ? .55 : 1;
@@ -43,7 +51,7 @@
 
   /* ---------- sealing ---------- */
   L.seal = () => { L.state = 'sealed'; hero.classList.add('sealed', 'unstamped'); mail.hidden = false; mail.style.visibility = 'hidden'; };
-  L.lay = () => { mail.hidden = true; hero.classList.remove('sealed', 'unstamped'); L.state = 'open'; hurry.hidden = true; OP.ink($('#signature'), 'logo', { ms: 0, color: INK }); };
+  L.lay = () => { mail.hidden = true; hero.classList.remove('sealed', 'unstamped'); L.state = 'open'; OP.ink($('#signature'), 'logo', { ms: 0, color: INK }); };
 
   const crumbs = seal => {
     const r = seal.offsetWidth;
@@ -68,49 +76,43 @@
     // the flap swings up over the top edge, then falls behind the letter
     setTimeout(() => { flap.style.zIndex = 1; }, 420);
     await go(flap, [{ transform: 'perspective(1500px) rotateX(0deg)' }, { transform: 'perspective(1500px) rotateX(186deg)', offset: .82 }, { transform: 'perspective(1500px) rotateX(180deg)' }], { duration: 880, easing: 'cubic-bezier(.5,0,.25,1)' });
-    // the folded sheet slides out
-    slip.style.opacity = 1; slip.style.backgroundPosition = '50% 50%';
-    await go(slip, { transform: ['none', 'translateY(-74%)'] }, { duration: 620, easing: 'cubic-bezier(.4,0,.3,1)' });
-    // hand over to the real letter: measure where it will lie, and unfold a sheet from here to there
-    const from = slip.getBoundingClientRect(); seal.style.display = 'none';
+    // the card slides up out of the envelope, comes forward, and the envelope drops away behind it
+    slip.style.opacity = 1; await go(slip, { transform: ['none', 'translateY(-78%)'] }, { duration: 640, easing: 'cubic-bezier(.4,0,.3,1)' });
+    const from = slip.getBoundingClientRect(), top = mail.offsetTop, tall = mail.offsetHeight;
+    Object.assign(mail.style, { position: 'absolute', left: 0, right: 0, top: top + 'px', height: tall + 'px' }); hero.classList.remove('sealed'); const pieces = prepare();
+    slip.style.visibility = 'hidden'; const r = letter.getBoundingClientRect();
     env.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(70vh) rotate(9deg)', opacity: 1, offset: .9 }, { transform: 'translateY(80vh) rotate(10deg)', opacity: 0 }], { duration: 850, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' }).finished.then(() => { mail.hidden = true; });
-    slip.style.visibility = 'hidden';
-    const mb = mail.offsetHeight; mail.style.cssText += `;position:absolute;left:0;right:0;top:${mail.offsetTop}px;height:${mb}px;z-index:5`;
-    hero.classList.remove('sealed'); letter.style.visibility = 'hidden';
-    const pieces = prepare();
-    const hr = hero.getBoundingClientRect(), r = letter.getBoundingClientRect(), leaves = $$('.leaf', unfold), H = r.height / 3; unfold.hidden = false;
-    Object.assign(unfold.style, { left: r.left - hr.left + 'px', top: r.top - hr.top + H + 'px', width: r.width + 'px', height: H + 'px', transformOrigin: '0 0' });
-    const [, top, bot] = leaves, m = { x: r.left, y: r.top + H, w: r.width, h: H };
-    top.style.transform = 'rotateX(-178deg)'; bot.style.transform = 'rotateX(178deg)';
-    const fly = go(unfold, [{ transform: `translate(${from.left - m.x}px,${from.top - m.y}px) scale(${from.width / m.w},${from.height / m.h})` }, { transform: 'none' }], { duration: 1000, easing: 'cubic-bezier(.5,0,.15,1)' });
-    await wait(330); sound.paper();
-    go(bot, { transform: ['rotateX(178deg)', 'rotateX(-9deg)', 'rotateX(0deg)'], filter: ['brightness(.55)', 'brightness(1.08)', 'brightness(1)'] }, { duration: 820, easing: 'cubic-bezier(.4,0,.3,1)' });
-    await wait(170); await Promise.all([fly, go(top, { transform: ['rotateX(-178deg)', 'rotateX(9deg)', 'rotateX(0deg)'], filter: ['brightness(.55)', 'brightness(1.08)', 'brightness(1)'] }, { duration: 820, easing: 'cubic-bezier(.4,0,.3,1)' })]);
-    letter.style.visibility = ''; unfold.hidden = true; W.gust = .5; letter.focus?.({ preventScroll: true });
+    sound.paper(); W.gust = .6;
+    await letter.animate([{ transform: `translate(${from.left + from.width / 2 - r.left - r.width / 2}px,${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${from.width / r.width},${from.height / r.height})` }, { transform: 'translateY(-16px) scale(1.03) rotate(-.8deg)', offset: .62, easing: 'cubic-bezier(.4,0,.3,1)' }, { transform: 'none' }], { duration: 950, easing: 'cubic-bezier(.4,0,.2,1)' }).finished;
     await type(pieces); await finish();
   };
 
   /* ---------- typing. every line is laid out from the start, so nothing shifts while it types ---------- */
-  let hurryUp = false; hurry.onclick = () => { hurryUp = true; };
+  let hurryUp = false;
   addEventListener('keydown', e => { if (e.key === 'Escape') hurryUp = true; });
   const prepare = () => {
     const w = document.createTreeWalker($('.typed', letter), NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeValue.trim() ? 1 : 2 }), out = []; while (w.nextNode()) out.push(w.currentNode);
-    return out.map(n => { const text = n.nodeValue, seen = document.createTextNode(''), rest = document.createElement('span'); rest.className = 'ghost'; rest.textContent = text; n.replaceWith(seen, rest); return { text, seen, rest, block: rest.closest('p,h2,li,div') }; });
+    return out.map(n => { const text = n.nodeValue, seen = document.createTextNode(''), rest = document.createElement('span'); rest.className = 'ghost'; rest.textContent = text; n.replaceWith(seen, rest); return { text, seen, rest, block: rest.closest('p,h2') }; });
   };
   const type = async pieces => {
-    hurry.hidden = false; $('#onward').hidden = true; hurryUp = false; const caret = Object.assign(document.createElement('span'), { className: 'caret' }); let block, follow = true;
-    const stop = () => { follow = false; }; addEventListener('wheel', stop, { once: true, passive: true }); addEventListener('touchmove', stop, { once: true, passive: true });
+    hurryUp = false; const caret = Object.assign(document.createElement('span'), { className: 'caret' }); let block;
     for (const p of pieces) {
-      p.rest.before(caret); if (block !== p.block) { if (block && !hurryUp) { sound.line(); await wait(110); } block = p.block; if (follow && !hurryUp) { const y = p.rest.getBoundingClientRect().top; if (y > innerHeight * .72) scrollBy({ top: y - innerHeight * .5, behavior: 'smooth' }); } }
-      for (let i = 0; i < p.text.length && !hurryUp;) { i = Math.min(p.text.length, i + 3); p.seen.nodeValue = p.text.slice(0, i); p.rest.textContent = p.text.slice(i); const c = p.text.slice(i - 3, i); /\S/.test(c) ? sound.key() : sound.space(); await wait(/[.,:]/.test(c) ? 80 : 22 + Math.random() * 16); }
-      p.rest.replaceWith(document.createTextNode(p.text.slice(p.seen.length))); p.block.normalize && 0;
+      p.rest.before(caret); if (block !== p.block) { if (block && !hurryUp) { sound.line(); await wait(130); } block = p.block; }
+      for (let i = 0; i < p.text.length && !hurryUp;) { i = Math.min(p.text.length, i + 2); p.seen.nodeValue = p.text.slice(0, i); p.rest.textContent = p.text.slice(i); const c = p.text.slice(i - 2, i); /\S/.test(c) ? sound.key() : sound.space(); await wait(/[.,:]/.test(c) ? 90 : 20 + Math.random() * 16); }
+      p.rest.replaceWith(document.createTextNode(p.text.slice(p.seen.length)));
     }
-    caret.remove(); letter.normalize(); hurry.hidden = true; $('#onward').hidden = false; removeEventListener('wheel', stop); removeEventListener('touchmove', stop);
+    caret.remove(); letter.normalize();
   };
   const finish = async () => {
-    await wait(320); letter.classList.add('thump'); hero.classList.remove('unstamped'); $('.signed').style.opacity = 0;
-    setTimeout(() => { sound.thud(); W.gust = 2.1; }, 320); await wait(820); $('.signed').style.opacity = 1; sound.pen(); L.state = 'open';
-    await OP.ink($('#signature'), 'logo', { ms: 1500, color: INK });
+    await wait(260); letter.classList.add('thump'); hero.classList.remove('unstamped'); setTimeout(() => { sound.thud(); W.gust = 2.1; }, 320); await wait(780); sound.pen(); L.state = 'open';
+    await OP.ink($('#signature'), 'logo', { ms: 1300, color: INK });
   };
+
+  /* the card has a back. the button turns it, and so does a click on the card itself */
+  const flip = $('#flip'), card = $('#turner'), rear = $('#rear'); let over = false;
+  const turn = () => {
+    if (L.state !== 'open') return; over = !over; hero.classList.toggle('over', over); rear.inert = !over; $('.face.front').inert = over; flip.setAttribute('aria-pressed', over); flip.textContent = over ? 'turn it back' : 'turn it over'; sound.paper(); W.gust = .7;
+  };
+  flip.onclick = turn; card.onclick = e => { if (!e.target.closest('a') && !String(getSelection())) turn(); };
   $('#seal').onclick = L.open; L.finishNow = () => { hurryUp = true; };
 })();

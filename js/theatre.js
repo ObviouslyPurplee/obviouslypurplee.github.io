@@ -49,24 +49,12 @@
   $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);
   const pause = $('#pause'); const setPause = v => { paused = v; pause.textContent = v ? 'play' : 'pause'; pause.setAttribute('aria-pressed', v); if (T.live) arm(); }; pause.onclick = () => setPause(!paused);
 
-  /* the 3-2-1 leader, drawn to the size of the screen */
-  const leader = $('#countdown'), sweep = $('#sweep'), num = $('#num');
-  const countdown = async my => {
-    leader.style.opacity = 1; S.plain = .34;
-    for (const n of [3, 2, 1]) {
-      num.textContent = n; sound.beep();
-      await tween('sweep', 560, v => { const a = v * Math.PI * 2 - Math.PI / 2; sweep.setAttribute('d', v >= 1 ? 'M-200-200H1800V1100H-200Z' : `M800 450V-900A1350 1350 0 ${v > .5 ? 1 : 0} 1 ${800 + 1350 * Math.cos(a)} ${450 + 1350 * Math.sin(a)}Z`); }, ease.linear);
-      if (my !== run) return;
-    }
-    leader.style.opacity = 0; S.plain = .02;
-  };
-
   /* from: the rectangle of the frame that was clicked, if there was one. instant: start behind closed curtains (someone followed a link) */
   T.enter = async (id, from, instant) => {
     const my = ++run; p = OP.byId[id]; tape = 0; i = 0; left = 0; T.live = false; T.leaving = false; T.open = id; setPause(false); cap.innerHTML = ''; delete cap.dataset.now;
     $('#showing').textContent = p.title; const play = $('#play'); play.hidden = !p.play; if (p.play) play.href = p.play;
     $('#notes-title').textContent = p.title; $('#notes-role').textContent = p.role; $('#notes-body').innerHTML = p.about; $('#card-title').textContent = p.title; $('#card-role').textContent = p.role;
-    drawShelf(); threadStrip(); th.classList.remove('lit'); leader.style.opacity = 0; $('#card').classList.remove('in');
+    drawShelf(); threadStrip(); th.classList.remove('lit'); $('#card').classList.remove('in');
     th.hidden = false; th.classList.toggle('solo', p.tapes.length < 2); place();
     const live = () => my === run;
     if (!S.ok) { OP.hidePage(true); th.classList.add('lit'); T.live = true; setPic(); say(0); sound.startReel(); return; }
@@ -87,20 +75,20 @@
     if (S.hold) { const a = [...S.rect]; await tween('rect', 1300, v => { const b = rectOf(screen); S.rect = a.map((x, k) => mix(x, b[k], v)); }); if (!live()) return; S.hold = 0; } else await wait(900);
     if (!live()) return; tween('house', 1500, v => { S.house = 1 - v; }, ease.inOut); await wait(from ? 500 : 300); if (!live()) return;
     await tween('pic', 260, v => { S.pic = Math.min(S.pic, 1 - v); }, ease.linear); if (!live()) return;
-    S.clear(); S.pic = 1; S.plain = .02; await countdown(my); if (!live()) return;
+    S.clear(); S.pic = 1; S.plain = .06; sound.click();
     $('#card').classList.add('in'); await wait(1500); if (!live()) return; $('#card').classList.remove('in'); await wait(260); if (!live()) return;
     begin();
   };
   const begin = async () => {
-    const my = run; leader.style.opacity = 0; $('#card').classList.remove('in'); S.plain = 0; T.live = true; th.classList.add('lit'); say(0); sound.click();
+    const my = run; $('#card').classList.remove('in'); S.plain = 0; T.live = true; th.classList.add('lit'); say(0); sound.click();
     if (await setPic('cut') && my === run) arm();
   };
   /* impatient? click the screen (or press space) to jump straight to the pictures */
-  T.skip = () => { if (T.live || T.leaving || !T.open) return; run++; ['rect', 'curtain', 'house', 'zoom', 'pic', 'sweep'].forEach(k => tween(k, 0, () => {})); OP.hidePage(true); S.hold = 0; S.curtain = 0; S.house = 0; S.zoom = 1; S.pic = 1; S.room = 1; S.rect = rectOf(screen); S.clear(); S.roomReady(); sound.startReel(); begin(); };
+  T.skip = () => { if (T.live || T.leaving || !T.open) return; run++; ['rect', 'curtain', 'house', 'zoom', 'pic'].forEach(k => tween(k, 0, () => {})); OP.hidePage(true); S.hold = 0; S.curtain = 0; S.house = 0; S.zoom = 1; S.pic = 1; S.room = 1; S.rect = rectOf(screen); S.clear(); S.roomReady(); sound.startReel(); begin(); };
   screen.onclick = () => T.live ? OP.enlarge(p.tapes[tape].frames, i, p.tapes[tape].name) : T.skip();
 
   T.leave = async () => {
-    const my = ++run; T.live = false; T.leaving = true; clearTimeout(timer); clearTimeout(cueT); lead.classList.remove('run'); closeNotes(); sound.stopReel(true); th.classList.remove('lit'); leader.style.opacity = 0; $('#card').classList.remove('in');
+    const my = ++run; T.live = false; T.leaving = true; clearTimeout(timer); clearTimeout(cueT); lead.classList.remove('run'); closeNotes(); sound.stopReel(true); th.classList.remove('lit'); $('#card').classList.remove('in');
     if (S.ok) {
       sound.curtain(1); tween('house', 700, v => { S.house = Math.max(S.house, v * .6); }); await tween('curtain', 1000, v => { S.curtain = Math.max(S.curtain, v); }); if (my !== run) return;
       S.room = 0; S.pic = 0; S.hold = 0; S.clear();

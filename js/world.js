@@ -1,6 +1,6 @@
 /* the canvas behind the home page: projector smoke, petals, and the ribbon of film */
 (() => {
-  const { clamp, mix, smooth, still } = OP;
+  const { clamp, mix, smooth, still, music: M } = OP;
   const canvas = OP.$('#world');
   const G = still ? null : OP.GL(canvas, { antialias: true });
   const W = OP.world = { ok: !!G, pos: -3, target: -3, vel: 0, show: 0, sheet: 0, gust: 0, focusRect: null, paused: false };
@@ -10,7 +10,7 @@
   /* ---------- shaders ---------- */
   const CAM = `uniform vec4 uCam;/* x,y offset, focal, aspect */
     vec4 project(vec3 p){p.xy-=uCam.xy;float d=5.2-p.z;p.xy+=uCam.xy*d/5.2;return vec4(p.x*uCam.z/uCam.w,p.y*uCam.z,1.074*d-1.037,d);}`;
-  const smoke = G.program(OP.FSQ, `uniform vec2 uRes;uniform float uT,uShow,uFlick;uniform vec3 uGlow;uniform vec2 uAt;uniform sampler2D uNoise;out vec4 o;
+  const smoke = G.program(OP.FSQ, `uniform vec2 uRes;uniform float uT,uShow,uFlick,uMus;uniform vec3 uGlow;uniform vec4 uAud;uniform vec2 uAt,uLogo;uniform sampler2D uNoise;out vec4 o;
     float fbm(vec2 p){float a=0.,s=.5;for(int i=0;i<4;i++){a+=texture(uNoise,p).r*s;p=p*2.03+.17;s*=.5;}return a;}
     void main(){
       vec2 uv=gl_FragCoord.xy/uRes;float as=uRes.x/uRes.y;vec2 p=vec2((uv.x-.5)*as,uv.y);
@@ -24,6 +24,19 @@
       vec3 c=vec3(.030,.029,.031)+vec3(.36,.35,.355)*cone*rays*(.16+.95*m)*(1.-.62*uShow)*uFlick;
       // the frame in the gate lights the smoke behind it with its own colours
       vec2 g=(uv-uAt)*vec2(as,1.);c+=uGlow*(exp(-dot(g,g)*2.6)*.55*(.35+.9*m))*uShow;
+      if(uMus>0.){ // the song: colour spreads out from the logo, and the lights move with it
+        vec2 lq=(uv-uLogo)*vec2(as,1.);float rd=length(lq)+.10*(s-.45),R=uMus*(as*.5+1.35);
+        float n1=smoothstep(.34,.62,fbm(p*.0075+vec2(uT*.0021,-uT*.0013))),n2=smoothstep(.46,.68,fbm(p*.0115+vec2(-uT*.0017,uT*.0023)+.4));
+        vec3 pal=mix(mix(vec3(.24,.07,.72),vec3(.80,.10,.46),n1),vec3(1.,.55,.16),n2*.62);
+        vec3 e=vec3(.045,.018,.085)+pal*(.13+.52*m)*(.50+.75*uAud.x)*(.55+.55*uv.y);
+        for(int i=0;i<5;i++){ // five stage lights, swinging
+          float k=float(i)-2.;vec2 b=p-vec2(k*.36,1.12);float an=atan(b.x,-b.y)+k*.10-.42*sin(uT*.55+k*1.9)*(.6+.4*sin(uT*.21+k));
+          float lv=i==0||i==3?uAud.x:(i==2?uAud.y:uAud.z);vec3 col=i==0||i==4?vec3(1.,.30,.66):(i==2?vec3(1.,.74,.34):vec3(.52,.30,1.));
+          e+=col*exp(-an*an*210.)*smoothstep(1.75,.05,length(b))*(.20+.80*m)*(.16+.95*lv);}
+        float line=0.;for(int i=0;i<3;i++){float k=float(i),y=.15+.035*k+(.016+.075*(i==0?uAud.x:i==1?uAud.y:uAud.z))*sin(p.x*(4.2+k*1.7)+uT*(1.5+k*.6))*sin(p.x*1.3-uT*.5+k);line+=.0021/(abs(uv.y-y)+.0022)*(.35+.65*uAud.y);}
+        e+=mix(vec3(1.,.42,.75),vec3(1.,.80,.42),uv.x)*min(line,1.6)*.42;
+        e*=1.-.50*uShow;float inside=smoothstep(R,R-.30,rd);c=mix(c,e,inside);
+        c+=vec3(1.,.55,.80)*exp(-pow((rd-R)*30.,2.))*(1.-uMus)*.55;}
       c*=1.-.55*pow(length((uv-.5)*vec2(1.05,.9)),2.2);
       c+=(texture(uNoise,gl_FragCoord.xy/256.).a-.5)/170.;
       o=vec4(c,1.);}`);
@@ -64,13 +77,13 @@
       c*=mix(1.,.24,smoothstep(.12,1.,depth));
       o=vec4(c,a*uFade);if(o.a<.01)discard;}`);
   const petal = G.program(`layout(location=0) in vec2 aG;layout(location=1) in vec4 aI;layout(location=2) in vec4 aR;${CAM}
-    out vec2 vG;out vec3 vN;out float vS;
+    out vec2 vG;out vec3 vN;out float vS,vH;
     vec3 rot(vec3 p,vec3 r){float c=cos(r.x),s=sin(r.x);p.yz=mat2(c,s,-s,c)*p.yz;c=cos(r.y);s=sin(r.y);p.xz=mat2(c,-s,s,c)*p.xz;c=cos(r.z);s=sin(r.z);p.xy=mat2(c,s,-s,c)*p.xy;return p;}
     vec3 sh(vec2 g){return vec3(g.x*.78,g.y,.34*g.x*g.x+.26*g.y*g.y-.12*g.y+.05*sin(g.y*4.+aR.w)*g.x);}
     void main(){vec3 q=sh(aG),dx=sh(aG+vec2(.02,0.))-q,dy=sh(aG+vec2(0.,.02))-q;
-      vN=rot(normalize(cross(dx,dy)),aR.xyz);vG=aG;vS=aI.w;gl_Position=project(aI.xyz+rot(q,aR.xyz)*aI.w);
+      vN=rot(normalize(cross(dx,dy)),aR.xyz);vG=aG;vS=aI.w;vH=fract(aR.w*1.7);gl_Position=project(aI.xyz+rot(q,aR.xyz)*aI.w);
       vS=clamp(abs(aI.z+.4)*.22+(aI.z>1.4?.5:0.),0.,1.);}`,
-    `in vec2 vG;in vec3 vN;in float vS;uniform float uAlpha;out vec4 o;
+    `in vec2 vG;in vec3 vN;in float vS,vH;uniform float uAlpha,uMus;out vec4 o;
     void main(){
       // heart-notched outline: wide shoulders, a small notch at the tip, narrow at the stem
       float y=vG.y*.5+.5,w=.86*pow(sin(3.14159*pow(clamp(y*.93+.02,0.,1.),.72)),.62);
@@ -81,7 +94,8 @@
       vec3 l=normalize(vec3(-.2,.95,.35));float dif=max(dot(n,l),0.),thru=max(dot(-n,l),0.);
       float vein=.5+.5*sin(vG.x*26./(1.1+y)+sin(vG.y*3.)*1.2);
       vec3 base=mix(vec3(.36,.17,.62),vec3(.86,.78,.95),smoothstep(.02,.78,y+.18*abs(vG.x)));
-      vec3 c=base*(.16+.80*dif+.50*thru)*(1.-.07*vein*(1.-vS));
+      vec3 warm=vH<.34?vec3(1.,.70,.26):(vH<.68?vec3(1.,.34,.62):vec3(.62,.38,1.));base=mix(base,warm*(.55+.6*base.g),uMus);
+      vec3 c=base*(.16+.22*uMus+.80*dif+.50*thru)*(1.-.07*vein*(1.-vS));
       c+=pow(max(dot(n,normalize(l+vec3(0.,0.,1.))),0.),22.)*.10;
       o=vec4(c,a*uAlpha);}`);
 
@@ -111,19 +125,16 @@
     x.fillText(num, 40, 16); x.fillText(label, 150, 16); x.fillText('▸', 830, 16); x.fillText(num + 'a', 880, 16);
     x.fillText('team op', 40, 48); x.fillText('safety film', 420, 48); x.fillText(num, 940, 48); return c;
   };
-  const leaderPic = (txt, i) => {
+  const endCard = (txt, i) => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 576; const x = c.getContext('2d'); x.fillStyle = '#c9c5bd'; x.fillRect(0, 0, 1024, 576);
-    x.strokeStyle = '#1d1b1e'; x.lineWidth = 3; x.beginPath(); x.moveTo(512, 0); x.lineTo(512, 576); x.moveTo(0, 288); x.lineTo(1024, 288); x.stroke();
-    x.lineWidth = 7; for (const r of [215, 245]) { x.beginPath(); x.arc(512, 288, r, 0, 7); x.stroke(); }
-    x.fillStyle = '#1d1b1e'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `700 ${txt.length > 1 ? 104 : 300}px "stix", serif`; const m = x.measureText(txt);
-    x.fillStyle = '#c9c5bd'; x.beginPath(); x.arc(512, 288, 205, 0, 7); x.fill(); x.fillStyle = '#1d1b1e';
+    x.fillStyle = '#1d1b1e'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `700 ${104}px "stix", serif`; const m = x.measureText(txt);
     x.fillText(txt, 512, 288 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); return c;
   };
   const frames = [];
   const ready = document.fonts ? Promise.all([document.fonts.load('23px gabriele'), document.fonts.load('700 100px stix')]).catch(() => {}) : Promise.resolve();
   for (let k = -EXTRA; k < list.length + EXTRA; k++) {
-    const p = list[k], f = { k, p, pic: G.texture(), edge: G.texture([0, 0, 0, 255]), glow: [.3, .28, .32] }; frames.push(f);
-    ready.then(() => { G.fill(f.edge, edge(p ? p.title : 'obviouslypurple', p ? String(k + 1).padStart(2, '0') : '00')); if (!p) G.fill(f.pic, leaderPic(k < 0 ? String(-k) : 'fin')); });
+    const p = list[k], f = { k, p, pic: G.texture(k < 0 ? [9, 8, 10, 255] : undefined), edge: G.texture([0, 0, 0, 255]), glow: k < 0 ? [.05, .04, .06] : [.3, .28, .32] }; frames.push(f);
+    ready.then(() => { G.fill(f.edge, edge(p ? p.title : 'obviouslypurple', p ? String(k + 1).padStart(2, '0') : '00')); if (k >= list.length) G.fill(f.pic, endCard('fin')); });
   }
   const sharpen = f => { if (f.p && !f.big) { f.big = 1; G.image(f.pic, OP.full(f.p.cover)).catch(() => { f.big = 0; }); } };
   const loadCover = f => { if (!f.p || f.asked) return; f.asked = 1; G.image(f.pic, OP.thumb(f.p.cover)).then(im => { ax.drawImage(im, 0, 0, 4, 4); const d = ax.getImageData(0, 0, 4, 4).data; let r = 0, g = 0, b = 0; for (let i = 0; i < 64; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } f.glow = [r / 4080, g / 4080, b / 4080]; }).catch(() => {}); };
@@ -133,7 +144,7 @@
   const STEP = 1 / SEG, SPAN = 5, NS = SPAN * SEG, FL = 1.66;
   const path = [new Float32Array((NS + 1) * 9), new Float32Array((NS + 1) * 9)];
   const walk = (dir, t) => {
-    const out = path[dir > 0 ? 0 : 1]; let x = 0, y = 0, z = 0, live = clamp(Math.abs(W.vel) * .05, 0, .22);
+    const out = path[dir > 0 ? 0 : 1]; let x = 0, y = 0, z = 0, live = clamp(Math.abs(W.vel) * .05 + M.bass * .10, 0, .22);
     for (let i = 0; i <= NS; i++) {
       const s = i * STEP, o = i * 9, d = s - .56;
       const turn = (dir > 0 ? 1.72 : 1.55) * smooth(d / 1.35) + (dir > 0 ? 1.55 : 1.75) * smooth((s - 1.9) / 1.9) + (d > 0 ? Math.sin(s * 2.1 - t * .7 * dir) * .07 * smooth(d) : 0);
@@ -179,7 +190,7 @@
     const cur = frames[clamp(Math.round(W.pos) + EXTRA, 0, frames.length - 1)]; for (let i = 0; i < 3; i++) glow[i] += (cur.glow[i] - glow[i]) * Math.min(1, dt * 4);
 
     gl.useProgram(smoke.p); G.bind(0, noiseTex); gl.uniform1i(smoke.u.uNoise, 0); gl.uniform2f(smoke.u.uRes, canvas.width, canvas.height); gl.uniform1f(smoke.u.uT, t);
-    gl.uniform1f(smoke.u.uShow, W.show * (1 - W.sheet)); gl.uniform1f(smoke.u.uFlick, flick); gl.uniform3fv(smoke.u.uGlow, glow); gl.uniform2f(smoke.u.uAt, .5, 1 - (F.yy + (W.top || 0)) / h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(smoke.u.uShow, W.show * (1 - W.sheet)); gl.uniform1f(smoke.u.uFlick, flick); gl.uniform3fv(smoke.u.uGlow, glow); gl.uniform1f(smoke.u.uMus, M.k); gl.uniform4f(smoke.u.uAud, M.bass, M.mid, M.high, M.beat); gl.uniform2f(smoke.u.uLogo, W.logo[0] / w, 1 - W.logo[1] / h); gl.uniform2f(smoke.u.uAt, .5, 1 - (F.yy + (W.top || 0)) / h); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     const cam = [cx * W.show, cy * W.show, focal, w / h];
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
@@ -211,7 +222,7 @@
     }
 
     // petals tumble on their own, and scatter when something lands or the page moves fast
-    const vx = w / h * 5.2 / focal, vy = 5.2 / focal; W.gust *= Math.exp(-dt * 2.2);
+    const vx = w / h * 5.2 / focal, vy = 5.2 / focal; W.gust *= Math.exp(-dt * 2.2); if (M.on) W.gust = Math.max(W.gust, M.beat * .55 * M.k);
     petals.forEach((p, i) => {
       const k = (5.2 - p.z) / 5.2, bx = vx * k * 1.08, by = vy * k * 1.1;
       if (p.y === 0 && p.x === 0) { p.x = p.u * bx; p.y = (p.q * 2 - 1) * by; }
@@ -221,13 +232,13 @@
       if (p.y < -by) { p.y = by; p.x = (R() * 2 - 1) * bx; } if (p.y > by * 1.02) p.y = -by; if (p.x > bx) p.x = -bx; if (p.x < -bx) p.x = bx;
       inst.set([p.x, p.y, p.z, p.s * (p.z > 1 ? 1.15 * (1 - smooth(W.show * 1.6)) : 1.25) * vy / 1.6, p.r[0], p.r[1], p.r[2], p.ph], i * 8);
     });
-    gl.useProgram(petal.p); gl.uniform4fv(petal.u.uCam, cam); gl.uniform1f(petal.u.uAlpha, .95 * W.petals * (1 - W.sheet * .5)); gl.depthMask(false);
+    gl.useProgram(petal.p); gl.uniform4fv(petal.u.uCam, cam); gl.uniform1f(petal.u.uMus, M.k); gl.uniform1f(petal.u.uAlpha, .95 * W.petals * (1 - W.sheet * .5)); gl.depthMask(false);
     gl.bindVertexArray(petalVAO); gl.bindBuffer(gl.ARRAY_BUFFER, instVBO); gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst);
     gl.drawElementsInstanced(gl.TRIANGLES, pi.length, gl.UNSIGNED_SHORT, 0, N); gl.depthMask(true); gl.bindVertexArray(null);
 
     // slow machine: quietly render fewer pixels rather than drop frames
     if (raw > .03 && !OP.steady) { if (++slow > 50 && W.quality > .5) { W.quality -= .2; slow = 0; resize(); } } else if (slow) slow -= .5;
   };
-  W.petals = 0; W.scrollV = 0; W.cell = () => null;
+  W.petals = 0; W.scrollV = 0; W.logo = [innerWidth / 2, 60]; W.cell = () => null;
   W.list = frames;
 })();
