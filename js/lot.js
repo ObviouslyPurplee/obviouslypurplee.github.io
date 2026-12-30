@@ -150,7 +150,8 @@ OP.Lot = canvas => {
       if (op.remove) { if (!op.surface) want[o] -= op.depth * k * (1 + .06 * Math.sin(x * .41 + z * .27)); want[o + 1] *= 1 - edge; want[o + 3] *= 1 - edge; } else { if (!op.surface) want[o] = Math.max(want[o], op.h * k * (1 + .10 * Math.sin(x * .33 + z * .21) + .07 * Math.sin(z * .47 - x * .13))); want[o + 1] = mix(want[o + 1], op.kind[0], edge); want[o + 3] = mix(want[o + 3], op.kind[1], edge); } if (ghost) want[o + 2] = edge;
     }
   };
-  L.height = (x, z) => { const S = CELLS / HALF / 2, gx = clamp((x + HALF) * S, 0, CELLS - .001), gz = clamp((z + HALF) * S, 0, CELLS - .001), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => want[(b * NV + a) * 4]; return mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v); };
+  const level = A => (x, z) => { const S = CELLS / HALF / 2, gx = clamp((x + HALF) * S, 0, CELLS - .001), gz = clamp((z + HALF) * S, 0, CELLS - .001), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => A[(b * NV + a) * 4]; return mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v); };
+  L.height = level(want); L.shown = level(now); // where the land is going, and where it is right now
   const settle = dt => { if (!moving) return; let most = 0; const k = dt > 1 ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < NV * NV * 4; i++) { const d = want[i] - now[i]; if (d) { now[i] += d * k; most = Math.max(most, Math.abs(d)); } } if (most < .002) moving = false; gl.bindTexture(gl.TEXTURE_2D, landTex.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NV, NV, gl.RGBA, gl.FLOAT, now); };
 
   /* ---------- light from the bulbs, spread over the ground from above ---------- */

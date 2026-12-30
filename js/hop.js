@@ -103,7 +103,7 @@
       return { parts, keep: [{ line: [a, b], r: v.w / 2 }], focus: at3(lerp(a, b, 1 - .5 / n), y0 + rise), text: `${n} steps · ${rise.toFixed(1).replace('.0', '')} studs up` };
     },
     terrain(P, v) {
-      const pts = curve(P, true, 7).map(q => [q[0], q[2]]), c = P.reduce((n, q) => add(n, q, 1 / P.length), [0, 0, 0]); const off = v.mode === 'remove', up = off ? v.depth * .9 : v.h * 1.9; return { land: [{ pts, h: v.h, depth: v.depth, surface: v.surface, soft: Math.max(2.5, up), inset: v.inset, remove: off, kind: LAND[v.style], grass: v.style === 'grass', daisies: v.daisies && v.style === 'grass' }], focus: c, text: off ? (v.surface ? 'clearing the surface' : `digging ${v.depth} studs down`) : `${v.style}${v.surface ? ', surface only' : ''} · ${P.length} points` };
+      const pts = curve(P, true, 7).map(q => [q[0], q[2]]), c = P.reduce((n, q) => add(n, q, 1 / P.length), [0, 0, 0]); const off = v.mode === 'remove', up = off ? v.depth * .9 : v.h * 1.9; c[1] = gh(c); return { land: [{ pts, h: v.h, depth: v.depth, surface: v.surface, soft: Math.max(2.5, up), inset: v.inset, remove: off, kind: LAND[v.style], grass: v.style === 'grass', daisies: v.daisies && v.style === 'grass' }], focus: c, text: off ? (v.surface ? 'clearing the surface' : `digging ${v.depth} studs down`) : `${v.style}${v.surface ? ', surface only' : ''} · ${P.length} points` };
     }
   };
 
@@ -127,7 +127,7 @@
   const build = now => {
     if (!ready() || (busy && !now)) return; ask = hot = null; const P = dup(pts), val = same(v()), name = tool, made = MAKE[name](P, val), f = made.focus, quick = now || calm() || !O.hop;
     const land = () => { busy = null; L.ghost = null; pts = []; over = null; put({ tool: name, pts: P, v: val, ...made }, quick && (calm() || now) ? -1 : L.t); name === 'terrain' ? remake() : L.dirty(false, true); done = L.t + 2.6; if (!now && O.calm) sound.tick(); else if (!now) { L.ring(at3(f, Math.max(f[1], gh(f))), 7); L.burst(add(f, [0, .6, 0]), 46, 10); pops(made.parts?.length || 9); } draft(); };
-    if (quick) { if (!now || calm()) hopper.p = [...f]; return land(); }
+    if (quick) { if (!now || calm()) { hopper.p = [...f]; hopper.grounded = f[1] < gh(f) + .6; } return land(); }
     busy = 1; draft(); const a = hopper.p.slice(), n = clamp(Math.round(len(a, f) / 15), 2, 4), steps = []; for (let i = 1; i <= n; i++) { const q = lerp(a, f, i / n), last = i === n; if (!last) q[1] = gh(q); const x = L.screen(f)[0] - L.screen(a)[0]; steps.push({ p: q, high: last ? 5.5 + Math.max(0, f[1] - a[1]) * .35 : 4.4, secs: last ? .44 : .34, face: clamp(x / 200, -1, 1), spin: last ? (x < 0 ? -1 : 1) : 0, then: last ? land : null }); } hopper.go(steps);
   };
   const pops = n => { for (let i = 0; i < Math.min(9, n); i++) setTimeout(() => H.on && sound.tick(), i * 70 + 60); };
@@ -270,14 +270,17 @@
   const all = () => { stock(); for (const [n, val, P] of PLAN) { tool = n; V[n] = Object.assign(fresh(n), val); pts = P.map(([x, z, y]) => { if (y === 'top') { const part = L.items.flatMap(i => i.parts || []).find(p => Math.abs(p.p[0] - x) < p.s[0] / 2 && Math.abs(p.p[2] - z) < p.s[2] / 2), h = { part, p: [x, part.p[1] + part.s[1] / 2, z] }; return land(h); } const q = point(x, y ?? 0, z, y == null ? { g: true } : {}); if (n === 'lights' && q.g) q.pole = true; return ground(q); }); pts.gates = val.gates; if (n === 'stairs') { pts[1].g = false; pts[1][1] = gh(pts[1]) + .1; } build(true); } IDS.forEach(n => { V[n] = fresh(n); }); hopper.p = [0, 0, 13]; hopper.p[1] = gh(hopper.p) + .2; };
 
   /* ---------- on with the show ---------- */
-  hopper.land = s => { sound.hop(s.high > 5); if (!still) { L.ring(add(s.p, [0, .05, 0]), 3); L.burst(add(s.p, [0, .3, 0]), 7, 4); } };
+  hopper.land = s => { hopper.grounded = s.p[1] < gh(s.p) + .6; sound.hop(s.high > 5); if (!still) { L.ring(add(s.p, [0, .05, 0]), 3); L.burst(add(s.p, [0, .3, 0]), 7, 4); } };
   const home = () => Object.assign(C, phone() ? { yaw: .36, pitch: .36, dist: 74, at: [0, 2.5, 0] } : { yaw: .40, pitch: .27, dist: 60, at: [0, 7.5, 0] });
   // the panel covers part of the lot, so the middle of the picture moves over
   const frame = () => { const r = panel.getBoundingClientRect(), hid = panel.classList.contains('away'); if (phone()) { C.ox = 0; C.oy = hid ? 0 : clamp((innerHeight - $('.hop-body', panel).getBoundingClientRect().top) / innerHeight, 0, .6) * .92; } else { C.ox = hid ? 0 : (r.width + 40) / innerWidth; C.oy = 0; } };
+  /* the bunny stands on the land as it is right now: it rides up when a hill grows under it and drops when it is dug away */
+  const under = p => { const c = L.shown(p[0], p[2]), r = L.view?.r || [1, 0, 0], f = L.view?.f || [0, 0, -1]; return Math.max(c, ...[[1, 0], [-1, 0], [0, -1.3], [.7, -.9], [-.7, -.9]].map(([a, b]) => Math.min(c + 1.4, L.shown(p[0] + r[0] * a * 1.5 + f[0] * b, p[2] + r[2] * a * 1.5 + f[2] * b)))); };
+  const stands = () => { const p = hopper.p, g = under(p); if (hopper.mode === 'rest') { if (hopper.grounded !== false || p[1] < g) p[1] = g; for (const s of L.solids) { if (s.ball) continue; const q = s.q || [0, 0, 0, 1], l = L.vec.spin(sub(add(p, [0, .3, 0]), s.p), [-q[0], -q[1], -q[2], q[3]]); if (Math.abs(l[0]) < s.s[0] / 2 && Math.abs(l[1]) < s.s[1] / 2 && Math.abs(l[2]) < s.s[2] / 2 && s.s[1] > .5) { p[1] = s.p[1] + s.s[1] / 2; hopper.grounded = false; } } } return Math.max(p[1] + hopper.lift, g); };
   let last = 0, visited = false, idle = 0;
   H.step = (dt, dry, raw = dt) => {
     for (let i = naps.length; i--;) if (naps[i].at <= L.t) naps.splice(i, 1)[0].go(); hopper.step(dt); mini.step(dt); hopper.draw(); mini.draw(); if (!dry) L.paintBunny(hopper.cv);
-    Object.assign(L.bun, { p: add(hopper.p, [0, 1, 0], hopper.lift), on: 1, lift: hopper.lift }); L.song = M.k || 0; L.bass = M.bass || 0; const lit = L.items.some(i => i.bulbs && i.die > L.t) ? 1 : 0; L.night += (lit - L.night) * (still ? 1 : Math.min(1, dt * 1.1)); if (done && done < L.t) { done = 0; say(); }
+    Object.assign(L.bun, { p: at3(hopper.p, stands()), on: 1, lift: hopper.lift }); L.song = M.k || 0; L.bass = M.bass || 0; const lit = L.items.some(i => i.bulbs && i.die > L.t) ? 1 : 0; L.night += (lit - L.night) * (still ? 1 : Math.min(1, dt * 1.1)); if (done && done < L.t) { done = 0; say(); }
     if (tour === null && !still && !drag && !fingers.size && idle++ > 0 && page.matches('.touring')) C.yaw += dt * .02; L.frame(dt, raw, dry); track();
   };
   const loop = now => { if (!H.on) return; requestAnimationFrame(loop); if (OP.pageHidden || document.hidden) return; const raw = Math.min(.25, (now - last) / 1000); last = now; H.step(Math.min(raw, 1 / 20), false, raw); };
