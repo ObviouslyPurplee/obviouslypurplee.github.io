@@ -280,12 +280,12 @@
   let last = 0, visited = false, idle = 0;
   H.step = (dt, dry, raw = dt) => {
     for (let i = naps.length; i--;) if (naps[i].at <= L.t) naps.splice(i, 1)[0].go(); hopper.step(dt); mini.step(dt); hopper.draw(); mini.draw(); if (!dry) L.paintBunny(hopper.cv);
-    Object.assign(L.bun, { p: at3(hopper.p, stands()), on: 1, lift: hopper.lift }); L.song = M.k || 0; L.bass = M.bass || 0; const lit = L.items.some(i => i.bulbs && i.die > L.t) ? 1 : 0; L.night += (lit - L.night) * (still ? 1 : Math.min(1, dt * 1.1)); if (done && done < L.t) { done = 0; say(); }
+    Object.assign(L.bun, { p: at3(hopper.p, stands()), on: 1, lift: hopper.lift }); const tu = OP.tune || {}; tu.step?.(raw); L.song = Math.max(M.k || 0, tu.on ? 1 : 0); L.bass = Math.max(M.bass || 0, tu.bass || 0); hopper.beat = mini.beat = tu.on ? tu.bass : 0; const lit = L.items.some(i => i.bulbs && i.die > L.t) ? 1 : 0; L.night += (lit - L.night) * (still ? 1 : Math.min(1, dt * 1.1)); if (done && done < L.t) { done = 0; say(); }
     if (tour === null && !still && !drag && !fingers.size && idle++ > 0 && page.matches('.touring')) C.yaw += dt * .02; L.frame(dt, raw, dry); track();
   };
   const loop = now => { if (!H.on) return; requestAnimationFrame(loop); if (OP.pageHidden || document.hidden) return; const raw = Math.min(.25, (now - last) / 1000); last = now; H.step(Math.min(raw, 1 / 20), false, raw); };
   H.show = on => {
-    if (on === H.on) return; H.on = on; if (!on) { stopTour(); return; } L.resize(); frame(); last = performance.now(); if (!visited) { visited = true; home(); C.now = null; if (still) { L.calm = true; all(); setTool('arch'); } else { stock(); hopper.p = [12, 0, 9]; L.dirty(true); paint(); draft(); setTimeout(() => { if (H.on && !tour && !pts.length && L.items.length < 3 && !H.touched) start(); }, 1500); } } paint(); draft(); requestAnimationFrame(loop);
+    if (on === H.on) return; H.on = on; OP.tune?.show(on); if (!on) { stopTour(); return; } L.resize(); frame(); last = performance.now(); if (!visited) { visited = true; home(); C.now = null; if (still) { L.calm = true; all(); setTool('arch'); } else { stock(); hopper.p = [12, 0, 9]; L.dirty(true); paint(); draft(); setTimeout(() => { if (H.on && !tour && !pts.length && L.items.length < 3 && !H.touched) start(); }, 1500); } } paint(); draft(); requestAnimationFrame(loop);
   };
   page.addEventListener('pointerdown', e => { H.touched = true; if (tour && !e.target.closest('#hop-watch')) stopTour(); }, true);
   addEventListener('resize', () => { if (H.on) { L.resize(); frame(); } });

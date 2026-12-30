@@ -10,20 +10,21 @@ OP.Bunny = () => {
   const fur = x.createLinearGradient(0, 0, 0, 60); fur.addColorStop(0, '#fff'); fur.addColorStop(1, '#c9c9cf');
   const shade = x.createRadialGradient(32, 32, 0, 32, 32, 32); shade.addColorStop(.55, '#0000'); shade.addColorStop(1, '#00000090');
 
-  const b = { cv, p: [0, 0, 0], lift: 0, mode: 'rest', t: 0, face: 0, turn: 0, awake: 0, spin: 0, sq: 0, vsq: 0, sweep: 0, vsweep: 0, droop: 0, vdroop: 0, plan: [], land() {} };
+  const b = { cv, p: [0, 0, 0], lift: 0, mode: 'rest', t: 0, face: 0, turn: 0, awake: 0, spin: 0, sq: 0, vsq: 0, beat: 0, sweep: 0, vsweep: 0, droop: 0, vdroop: 0, plan: [], land() {} };
   let from = null, to = null, air = 1, twitch = 2, now = 0;
   /* go somewhere in a few hops. each step: { p, high, secs, spin, then } */
   b.go = steps => { b.plan = steps.slice(); if (b.mode === 'rest') take(); };
   const take = () => { const s = b.plan.shift(); if (!s) return; from = b.p.slice(); to = s; air = s.secs; b.mode = 'crouch'; b.t = 0; b.twirl = s.spin || 0; b.face = clamp(s.face ?? 0, -1, 1); };
   const spring = (key, goal, k, c, dt) => { b['v' + key] += ((goal - b[key]) * k - b['v' + key] * c) * dt; b[key] += b['v' + key] * dt; };
   b.step = dt => {
-    now += dt; b.t += dt; let want = 0; const beat = M.on && M.k > .3;
+    now += dt; b.t += dt; let want = 0; const beat = M.on && M.k > .3 ? M.bass : b.beat || 0;
     if (b.mode === 'crouch') { want = -.30; if (b.t > Math.min(.12, air * .3)) { b.mode = 'air'; b.t = 0; b.vsq = 5; b.vdroop += 6; b.vsweep -= b.face * 7; } }
+    else if (b.mode === 'rest' && beat) want = (beat - .4) * .16;
     else if (b.mode === 'air') {
       const t = Math.min(1, b.t / air); for (let i = 0; i < 3; i++) b.p[i] = mix(from[i], to.p[i], t); b.lift = to.high * 4 * t * (1 - t); want = .16 * (1 - Math.abs(t * 2 - 1)) + .03; if (b.twirl) b.spin = smooth(t) * Math.PI * 2 * b.twirl;
       if (t >= 1) { b.lift = 0; b.spin = 0; b.mode = 'rest'; b.t = 0; b.vsq = -8 - to.high * .5; b.vsweep -= b.turn * 5; b.vdroop += 9; const s = to; b.land(s); s.then && s.then(); take(); }
     }
-    for (let left = Math.min(dt, .1); left > 0; left -= .008) { const q = Math.min(left, .008), rise = b.mode === 'air' ? 1 - 2 * b.t / air : 0; spring('sq', want, 420, 22, q); spring('sweep', b.mode === 'air' ? -b.face * .34 * (.4 + rise) : -b.turn * .05, 120, 11, q); spring('droop', b.mode === 'air' ? rise * .30 - (rise < 0 ? .10 : 0) : .02 + (beat ? M.bass * .22 : 0), 130, 10, q); }
+    for (let left = Math.min(dt, .1); left > 0; left -= .008) { const q = Math.min(left, .008), rise = b.mode === 'air' ? 1 - 2 * b.t / air : 0; spring('sq', want, 420, 22, q); spring('sweep', b.mode === 'air' ? -b.face * .34 * (.4 + rise) : -b.turn * .05, 120, 11, q); spring('droop', b.mode === 'air' ? rise * .30 - (rise < 0 ? .10 : 0) : .02 + beat * .22, 130, 10, q); }
     if (!still && (twitch -= dt) < 0) { twitch = 1.5 + R() * 3.5; b.vsweep += (R() < .5 ? -1 : 1) * 2.4; b.vdroop += R() * 3; }
     if (b.mode === 'rest' && b.t > .5) b.face *= Math.exp(-dt * 2.5); b.turn += (b.face - b.turn) * Math.min(1, dt * 11); b.awake = Math.max(0, b.awake - dt);
   };
