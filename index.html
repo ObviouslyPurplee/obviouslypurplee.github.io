@@ -78,15 +78,16 @@
   </main>
 
   <main id="news" hidden>
-    <div class="title"><h2 class="sr">news</h2><canvas class="ink" data-ink="news" width="402" height="124" aria-hidden="true"></canvas></div>
+    <h2 class="sr">news</h2>
+    <section class="now in" id="news-now" aria-live="polite"></section>
     <div class="posts" id="posts"></div>
   </main>
 
   <footer>
-    <canvas class="ink" data-ink="theend" width="794" height="332" role="img" aria-label="the end"></canvas>
-    <div class="foot" id="endtext">
+    <div class="last" id="endtext">
       <p class="say">i’m @obviouslypurple on discord.</p>
-      <div><div class="socials"></div><p class="small">© 2026 team op · <button id="open-log" class="link">change logs</button></p></div>
+      <div class="socials"></div>
+      <p class="small">© 2026 team op · <button id="open-log" class="link">change logs</button></p>
     </div>
   </footer>
 </div>
@@ -94,6 +95,7 @@
 <div class="grain" aria-hidden="true"></div>
 <div id="mono" aria-hidden="true" hidden></div>
 <canvas id="stage" aria-hidden="true"></canvas>
+<p id="flash" role="status"></p>
 
 <section id="theatre" aria-label="project theatre" hidden>
   <div class="th-bar"><a class="btn" id="leave" href="#projects">leave<span> the theatre</span></a><h2>now showing: <span id="showing"></span></h2><div><button class="btn" id="notes-btn" aria-expanded="false" aria-controls="notes">programme</button><a class="btn" id="play" target="_blank" rel="noopener">play<span> on roblox</span></a><button class="sound" aria-label="sound"></button></div></div>
@@ -113,6 +115,11 @@
 
 <dialog id="big" aria-label="enlarged picture"><img alt=""><div class="controls"><button class="btn arrow" data-step="-1" aria-label="previous picture">‹</button><span></span><button class="btn arrow" data-step="1" aria-label="next picture">›</button><button class="btn" data-close>close</button></div></dialog>
 <dialog id="lock" aria-label="this tape is locked"><form id="lock-form" class="case"><img src="assets/tape.webp" alt=""><i></i><i></i><b id="lock-name"></b><input id="lock-word" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-labelledby="lock-note"><span id="lock-note" role="status">password</span><div><button class="btn" type="button" data-close>put it back</button><button class="btn">play</button></div></form></dialog>
+<dialog id="pic" aria-label="enlarged picture"><img alt=""><button class="btn" data-close>close</button></dialog>
+<dialog id="announce" aria-labelledby="an-h"><form id="an-form"><header><h3 id="an-h">announce something</h3><button class="btn" type="button" data-close>close</button></header>
+<label for="an-head">what’s new</label><input id="an-head" maxlength="140" autocomplete="off" required><label for="an-text">more about it, if there is more</label><textarea id="an-text" rows="5"></textarea>
+<p id="an-out" role="status"></p><button class="btn" id="an-go">continue on github</button>
+<details><summary>post without leaving the site</summary><p>make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github key</a> for this one repository with issues set to read and write, and paste it here. it stays on this device.</p><div class="keyrow"><input id="an-key" type="password" autocomplete="off" aria-label="github key"><button class="btn" type="button" id="an-save">save</button></div></details><button class="link" type="button" id="an-forget">forget the key on this device</button></form></dialog>
 <dialog id="log" aria-labelledby="log-h"><header><h3 id="log-h">change logs</h3><button class="btn" data-close>close</button></header>
 <div class="log">
 <time>December 25, 2026</time>
@@ -123,7 +130,9 @@
 <li>“read more” is told in subtitles, one line at a time, and the film cuts to whatever the line is about. Click to skip ahead.</li>
 <li>Scroll and the camera backs away until you see the whole strip of film. Leave a project in the middle and its pictures start to play. “view all” shows all of them.</li>
 <li>Projects open in a theatre. The galleries are cassette tapes.</li>
-<li>Petals blow across when you change page.</li>
+<li>Changing page pulls the camera out of focus and into the next one.</li>
+<li>News has its own shot, and announcements show up on the site the moment they’re posted.</li>
+<li>The site ends on the new profile picture as a moving scene.</li>
 <li>Every project has its own link.</li>
 <li>Pictures load a lot faster.</li>
 <li>Click the logo for music. Flowers grow while it plays.</li>
@@ -198,6 +207,7 @@
 <script src="js/hop.js"></script>
 <script src="js/tune.js"></script>
 <script src="js/intro.js"></script>
+<script src="js/news.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

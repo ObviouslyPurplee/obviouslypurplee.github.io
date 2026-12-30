@@ -6,13 +6,13 @@ try { (() => {
   const { clamp, mix, still } = OP;
   const canvas = OP.$('#stage'), G = still ? null : OP.GL(canvas, { alpha: true });
   const S = OP.stage = {
-    ok: !!G, sweep: 0, curtain: 0, iris: 1, room: 0, house: 0, zoom: 1, pic: 0, hold: 0, rect: [0, 0, 16, 9], on: false,
+    ok: !!G, curtain: 0, iris: 1, room: 0, house: 0, zoom: 1, pic: 0, hold: 0, rect: [0, 0, 16, 9], on: false,
     show() {}, clear() {}, wake() {}, preload() {}
   };
   if (!G) { document.documentElement.classList.add('no-stage'); canvas.remove(); return; }
   const { gl } = G;
   const prog = G.program(OP.FSQ, `uniform vec2 uRes;uniform vec4 uRect;uniform sampler2D uA,uB,uNoise,uRoom,uHouse,uVelvet;
-    uniform float uArA,uArB,uMix,uT,uCurtain,uIris,uRoomOn,uHouseOn,uZoom,uPicOn,uHold,uFlick,uPx,uCap,uCue,uKind,uMono,uSweep;uniform vec3 uL,uM,uR;out vec4 o;
+    uniform float uArA,uArB,uMix,uT,uCurtain,uIris,uRoomOn,uHouseOn,uZoom,uPicOn,uHold,uFlick,uPx,uCap,uCue,uKind,uMono;uniform vec3 uL,uM,uR;out vec4 o;
     vec3 pic(sampler2D s,vec2 t,float ar){ // shown whole on the screen, never cropped (only while it is being carried there)
       float a=uRect.z/uRect.w;vec2 q=(t-.5)*mix(ar>a?vec2(1.,ar/a):vec2(a/ar,1.),ar>a?vec2(a/ar,1.):vec2(1.,ar/a),uHold)+.5;
       vec2 e=smoothstep(vec2(0.),vec2(.0016),q)*smoothstep(vec2(0.),vec2(.0016),1.-q);return texture(s,q).rgb*e.x*e.y;}
@@ -79,24 +79,7 @@ try { (() => {
       }
       if(uHold>.5){vec2 d=abs(px-c0)-uRect.zw*.5;float dd=max(d.x,d.y);float sh=smoothstep(60.*uPx,0.,length(max(d-vec2(0.,8.*uPx),0.)));col=mix(col,vec4(0.,0.,0.,1.),sh*.55*col.a);col=mix(col,vec4(screen(t),1.),clamp(.5-dd,0.,1.)*uPicOn);}
       if(uIris<1.){float R=length(uRes)*.52*uIris;float r=length(px-uRes*.5)+n*5.*uPx;float a=smoothstep(R-1.,R+22.*uPx*(.2+uIris),r);col=mix(col,vec4(.012,.011,.013,1.),a);}
-      if(uSweep>0.){ // the dark that follows the petals across
-        float y=px.y/uRes.y,x=px.x/uRes.x+.10*y+.05*(texture(uNoise,vec2(y*.018,.3)).r-.5),in_=mix(-.45,1.5,min(uSweep,1.)),out_=mix(-.45,1.5,max(uSweep-1.,0.));
-        float a=smoothstep(in_+.02,in_-.10,x)*smoothstep(out_-.10,out_+.02,x);col=mix(col,vec4(.030,.028,.034,1.),a);}
       o=col;}`);
-  /* a wall of petals that blows across the screen when you change page */
-  const COUNT = innerWidth < 700 ? 420 : 900, gust = G.program(`uniform vec2 uRes;uniform float uFront,uT,uPx;out vec2 g;out float vL,vH;out vec3 vN;
-    float h(float n){return fract(sin(n*127.1)*43758.5453);}
-    vec3 rot(vec3 p,vec3 r){float c=cos(r.x),s=sin(r.x);p.yz=mat2(c,s,-s,c)*p.yz;c=cos(r.y);s=sin(r.y);p.xz=mat2(c,-s,s,c)*p.xz;c=cos(r.z);s=sin(r.z);p.xy=mat2(c,s,-s,c)*p.xy;return p;}
-    vec3 sh(vec2 q){return vec3(q.x*.78,q.y,.36*q.x*q.x+.28*q.y*q.y-.12*q.y);}
-    void main(){float i=float(gl_InstanceID),k=h(i+1.),near=h(i+9.);int v=gl_VertexID%6,c=gl_VertexID/6;vec2 e=vec2(v==1||v==2||v==4?1.:0.,v>=2&&v!=3?1.:0.);if(v==5)e=vec2(0.,1.);if(v==3)e=vec2(0.,0.);if(v==4)e=vec2(1.,1.);
-      g=(vec2(float(c%5),float(c/5))+e)/5.*2.-1.;
-      float lead=.16-.42*pow(h(i+3.),.8),y=h(i+5.)*1.3-.15;float speed=.75+.5*near;vec2 p=vec2(uFront+lead*speed-.10*y+.03*sin(uT*3.+i),y+.05*sin(uT*2.4+i*1.7)-.05*lead);
-      vec3 r=vec3(uT*(2.+5.*k)+i,uT*(1.5+4.*h(i+2.))+i*2.,uT*(k-.5)*5.+i*3.);float s=mix(16.,74.,pow(near,2.2))*uPx;vec3 q=rot(sh(g),r)*s;vN=rot(normalize(vec3(-.6*g.x,-.5*g.y,1.)),r);vL=near;vH=k;
-      vec2 s2=(p*uRes+vec2(q.x,q.y))/uRes*2.-1.;gl_Position=vec4(s2,0.,1.);}`,
-    `in vec2 g;in float vL,vH;in vec3 vN;uniform float uMono;out vec4 o;void main(){float y=g.y*.5+.5,w=.86*pow(sin(3.14159*pow(clamp(y*.93+.02,0.,1.),.72)),.62);float d=max(abs(g.x)-w,g.y-(.95-smoothstep(.16,0.,abs(g.x))*.13-.1*g.x*g.x)),f=fwidth(d)+.02+.25*vL*vL;float a=smoothstep(f*.5,-f*.5,d+f*.2);if(a<.01)discard;
-      vec3 n=normalize(vN);if(n.z<0.)n=-n;float l=max(dot(n,normalize(vec3(.6,.5,.7))),0.);vec3 b=mix(vec3(.34,.16,.60),vec3(.90,.83,.98),smoothstep(0.,.85,y+.2*abs(g.x)+.2*vH-.1));b=mix(b,vec3(dot(b,vec3(.4,.4,.2))),uMono);
-      o=vec4(b*(.17+.92*l*l)*(1.-.05*(.5+.5*sin(g.x*24.)))+pow(l,18.)*.22,a);}`);
-
   /* ---------- textures ---------- */
   const noise = G.noise(), black = G.texture([3, 3, 4, 255]), room = G.texture([0, 0, 0, 255]), house = G.texture([0, 0, 0, 255]), velvet = G.texture([110, 110, 110, 255]);
   G.image(velvet, 'assets/curtain.webp').catch(() => {});
@@ -133,7 +116,7 @@ try { (() => {
   let flick = 1, lit = false;
   S.wake = () => { S.on = true; };
   S.frame = (now, dt, raw) => {
-    const sw = S.sweep > 0 && S.sweep < 2, need = sw || S.curtain > 0 || S.iris < 1 || S.room > 0 || (S.hold && S.pic > 0);
+    const need = S.curtain > 0 || S.iris < 1 || S.room > 0 || (S.hold && S.pic > 0);
     if (!need) { if (lit) { gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); canvas.style.visibility = 'hidden'; lit = false; } return; }
     if (!lit) { canvas.style.visibility = 'visible'; lit = true; }
     const T = now / 1000, blank = black; flick += (.975 + Math.random() * .035 - flick) * .4;
@@ -144,13 +127,9 @@ try { (() => {
     gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform4f(u.uRect, r[0] * d, r[1] * d, r[2] * d, r[3] * d);
     const f = (k, v) => gl.uniform1f(u[k], v);
     f('uArA', A ? A.tex.w / A.tex.h : 1.78); f('uArB', B ? B.tex.w / B.tex.h : 1.78); f('uMix', mixv); f('uT', T % 600); f('uCurtain', S.curtain); f('uIris', S.iris); f('uRoomOn', S.room); f('uHouseOn', S.house);
-    f('uZoom', S.zoom); f('uPicOn', S.pic); f('uHold', S.hold); f('uFlick', S.hold ? 1 : flick + .01); f('uPx', d); f('uCap', 46 * d); f('uCue', cue); f('uKind', kind); f('uMono', OP.music.k); f('uSweep', sw ? S.sweep : 0);
+    f('uZoom', S.zoom); f('uPicOn', S.pic); f('uHold', S.hold); f('uFlick', S.hold ? 1 : flick + .01); f('uPx', d); f('uCap', 46 * d); f('uCue', cue); f('uKind', kind); f('uMono', OP.music.k);
     const M = OP.music, up = 1 + M.bass * M.k * .7; [u.uL, u.uM, u.uR].forEach((loc, z) => gl.uniform3f(loc, lights[z][0] * up, lights[z][1] * up, lights[z][2] * up));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (sw) {
-      gl.useProgram(gust.p); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform2f(gust.u.uRes, canvas.width, canvas.height); gl.uniform1f(gust.u.uT, T % 600); gl.uniform1f(gust.u.uPx, d * Math.min(1.25, Math.max(.6, w / 1300))); gl.uniform1f(gust.u.uMono, OP.music.k);
-      gl.uniform1f(gust.u.uFront, mix(-.45, 1.5, S.sweep < 1 ? S.sweep : S.sweep - 1)); gl.drawArraysInstanced(gl.TRIANGLES, 0, 150, COUNT); gl.disable(gl.BLEND);
-    }
     pace(raw);
   };
 })(); } catch (e) { // a graphics card that can't manage it gets the plain version

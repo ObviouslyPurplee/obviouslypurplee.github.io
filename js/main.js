@@ -9,7 +9,6 @@
   $$('.sound').forEach(b => { b.innerHTML = '<i></i><i></i><i></i><i></i>'; b.onclick = () => { sound.on = !sound.on; paintSound(); if (!sound.on && M.on) M.toggle(false); }; });
   const logo = $('#logo'); paintSound();
   logo.onclick = () => { const r = logo.getBoundingClientRect(); W.logo = [r.left + r.width / 2, r.top + r.height / 2]; if (!M.on && !sound.on) { sound.on = true; paintSound(); } M.toggle(!M.on).catch(() => {}); };
-  $('#posts').innerHTML = OP.news.map((n, i) => `<article class="post" style="--n:${i}"><img src="${OP.thumb(n.pic)}" alt=""><div><h3>${n.who}</h3><time>${n.date}</time></div><p>${n.text}</p></article>`).join('');
   $$('dialog').forEach(d => { d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }); });
   $('#open-log').onclick = () => $('#log').showModal();
   { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), d = x.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); $('.grain').style.backgroundImage = `url(${c.toDataURL()})`; }
@@ -81,7 +80,8 @@
   }
 
   /* ---------- the loop ---------- */
-  const bar = $('#bar'), hero = $('#top'), endInk = $('footer .ink'), quiet = { news: [$('#posts')], end: [$('#endtext .say')], say: [$('#cap'), $('#more')], gate: [about, $('.gate .controls')] }; let flown = -1; let lt = performance.now(), hideAt = 0;
+  const bar = $('#bar'), hero = $('#top'), foot = $('footer'), quiet = { news: [$('#news-now'), $('#posts')], end: [$('#endtext')], say: [$('#cap'), $('#more')], gate: [about, $('.gate .controls')] }; let flown = -1; let lt = performance.now(), hideAt = 0;
+  let meWas = 0;
   const loop = now => {
     requestAnimationFrame(loop); const raw = (now - lt) / 1000; lt = now; const dt = Math.min(raw, 1 / 30);
     const y = scrollY, dy = y - lastY; lastY = y; vel += (dy / Math.max(dt, .008) - vel) * .2; if (Math.abs(vel) < 1) vel = 0;
@@ -97,10 +97,11 @@
         else if (view === 'film') { const r = clamp((y - reel.offsetTop) / step - LEAD, 0, LAST + .9); W.target = dwell(r); W.show = OP.smooth((g.bottom / H) * 1.8 - .3); label(clamp(Math.round(W.pos), 0, LAST)); about.classList.toggle('moving', Math.abs(W.pos - Math.round(W.pos)) > .2 || W.pull > .02); }
         else W.show = turning ? 1 : OP.smooth(1.5 - y / H * 1.6);
         W.top = turning ? 0 : g.top; gate.classList.toggle('far', view === 'film' ? W.pull > .03 : g.top > H * .3);
-        // what the petals are doing: loose on the wind up front, swept past as you scroll, and at the very end they come back to say goodbye
-        const D = W.scene, f = home.hidden ? 1 : clamp(y / (H * .92)), bye = home.hidden && news.hidden ? null : endInk.getBoundingClientRect(), end = bye && bye.top < H * .96;
-        if (end) { D.word = 'theend'; D.x = bye.left + bye.width / 2; D.y = bye.top + bye.height / 2; D.hh = bye.height / 2; D.fly = 0; D.some = 1; D.lamp = .85; }
-        else if (f < 1) { D.word = L.word; D.x = innerWidth / 2; D.y = H * .4; D.hh = H * .3; D.fly = 0; D.some = .012; D.lamp = .12; }
+        // what the petals are doing: loose on the wind up front, swept past as you scroll
+        const D = W.scene, f = home.hidden ? 1 : clamp(y / (H * .92)), ft = home.hidden ? 9 : foot.getBoundingClientRect().top / H, end = ft < .6, on = home.hidden ? news.hidden ? 0 : 1 - OP.smooth((y / H - .12) / .8) : OP.smooth((.76 - ft) / .66);
+        // the last shot of the film, and the one behind the news
+        if (shots) { if (!home.hidden ? ft < 3 : !news.hidden) shots.portrait(); if (on > .02 && meWas <= .02) shots.again(); meWas = W.me = on; W.meY = home.hidden ? y * .35 : 0; }
+        if (f < 1) { D.word = L.word; D.x = innerWidth / 2; D.y = H * .4; D.hh = H * .3; D.fly = 0; D.some = .012; D.lamp = .12; }
         else { D.word = 'loose'; D.fly = 0; D.some = home.hidden ? .05 : view === 'film' ? .02 : .012; D.x = innerWidth / 2; D.y = H / 2; D.lamp = home.hidden ? .22 : .12; }
         D.hush = end ? quiet.end : f < .6 ? quiet.say : !news.hidden ? quiet.news : view === 'film' && !home.hidden ? quiet.gate : null;
         if (f !== flown) { flown = f; hero.style.setProperty('--fly', f.toFixed(3)); hero.classList.toggle('gone', f > .5); if (f > .3 && L.reading) L.read(false); }
@@ -113,9 +114,9 @@
 
   /* ---------- pages ---------- */
   OP.hidePage = v => { OP.pageHidden = v; W.paused = v; page.style.visibility = v ? 'hidden' : ''; page.inert = v; root.classList.toggle('locked', v); if (W.ok) $('#world').style.visibility = v ? 'hidden' : ''; };
-  const where = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} return OP.byId[h] ? { page: 'project', id: h } : h === 'news' || h === 'plugins' ? { page: h } : { page: 'home', at: h }; };
+  const where = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} return OP.byId[h] ? { page: 'project', id: h } : h === 'announce' ? { page: 'news' } : h === 'news' || h === 'plugins' ? { page: h } : { page: 'home', at: h }; };
   const mark = w => $$('#bar nav a').forEach(a => { const on = a.hash === (w.page !== 'home' ? '#' + w.page : w.at === 'projects' ? '#projects' : '#top'); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  const show = w => { news.hidden = w.page !== 'news'; plugins.hidden = w.page !== 'plugins'; home.hidden = w.page !== 'home'; root.classList.toggle('on-plugins', !plugins.hidden); root.classList.toggle('on-news', !news.hidden); B.show(!plugins.hidden); if (shots && !home.hidden && w !== first) shots.first(); document.title = w.page !== 'home' ? `${w.page} · obviouslypurple` : 'obviouslypurple, portfolio'; mark(w); measure(); };
+  const show = w => { news.hidden = w.page !== 'news'; OP.newsroom.show(!news.hidden); plugins.hidden = w.page !== 'plugins'; home.hidden = w.page !== 'home'; root.classList.toggle('on-plugins', !plugins.hidden); root.classList.toggle('on-news', !news.hidden); B.show(!plugins.hidden); if (shots && !home.hidden && w !== first) shots.first(); document.title = w.page !== 'home' ? `${w.page} · obviouslypurple` : 'obviouslypurple, portfolio'; mark(w); measure(); };
   const jump = (w, how) => { if (w.page !== 'home') return scrollTo(0, 0); if (w.at === 'projects') scrollTo({ top: view === 'film' ? yOf(0) : reel.offsetTop, behavior: how }); else if (w.at === 'top' || w.at === '') scrollTo({ top: 0, behavior: how }); };
   let now_ = { page: 'home' }, keepY = 0, busy = 0, first;
   const route = async () => {
@@ -135,8 +136,10 @@
       if (W.ok && view === 'film' && w.page === 'home') { const k = projects.findIndex(p => p.id === was.id); if (k >= 0 && !keepY) scrollTo(0, yOf(k)); }
       lastY = scrollY; $('#aperture').focus({ preventScroll: true }); return T.reveal();
     }
-    if (S.ok) { sound.wind(1.5); if (S.sweep >= 1) S.sweep = 0; const a = S.sweep; await tween('sweep', 620, v => { S.sweep = a + (1 - a) * v * .999; }, ease.linear); if (my !== busy) return; }
-    show(w); jump(w, 'auto'); lastY = scrollY; if (S.ok) { await wait(90); if (my !== busy) return; await tween('sweep', 780, v => { S.sweep = 1 + v; }, ease.linear); if (my === busy) S.sweep = 0; }
+    const turn = () => { show(w); jump(w, 'auto'); lastY = scrollY; }; if (still) return turn();
+    // the camera pulls focus: the page you leave drifts out of focus towards you while the next one comes into it
+    if (document.startViewTransition) { root.classList.add('focusing'); const t = document.startViewTransition(async () => { turn(); await wait(60); }); t.finished.finally(() => { if (my === busy) root.classList.remove('focusing'); }); return; }
+    root.classList.add('soft'); await wait(300); if (my !== busy) return; turn(); await wait(60); root.classList.remove('soft');
   };
   addEventListener('hashchange', route);
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { if (a.hash === location.hash) { e.preventDefault(); jump(where(), still ? 'auto' : 'smooth'); } }));
@@ -144,7 +147,7 @@
   /* ---------- first load: straight in, with the opening shot already moving, unless the link points somewhere ---------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   first = where(); if (/^#(top|projects)?$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); first.at = ''; }
-  now_ = first; if (first.page !== 'project') show(first); W.petals = 1; hero.classList.add('lit-up'); scrollTo(0, 0);
+  now_ = first; if (first.page !== 'project') show(first); OP.newsroom.ask(); W.petals = 1; hero.classList.add('lit-up'); scrollTo(0, 0);
   if (still) { if (first.page === 'project') T.enter(first.id, null, true); }
   else if (first.page === 'home') L.start();
   else if (first.page === 'project') { T.back = 'home'; OP.hidePage(true); T.enter(first.id, null, true); }

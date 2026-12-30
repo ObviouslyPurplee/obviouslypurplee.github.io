@@ -177,7 +177,7 @@ try { (() => {
   let flick = 1, tone = [.9, .87, .93], lamp = [.5, .5, 0, 7], hover = 0, lastY = 0, word = '', lx = 0, ly = 0, some = 0, warm = 0, soft = [0, 0, 0, 0, 0]; const A = new Float32Array(9), B9 = new Float32Array(9);
   const rectWorld = r => { const k = 5.2 / focal * 2 / h; return [(r.left + r.width / 2 - w / 2) * k, -(r.top + r.height / 2 - h / 2) * k, r.width * k, r.height * k]; };
   W.frame = (now, dt, raw) => {
-    if (W.paused) return; shots.step(dt, W.pull > .98 && W.show > .5);
+    if (W.paused) return; const M1 = W.me || 0; shots.meOn = M1 > .002; shots.step(dt, W.pull > .98 && W.show > .5);
     const t = now / 1000, F = fit(), as = w / h, D = W.scene; focal = 5.2 * F.fw * 2 / h / 1.6;
     // on the way in the film comes up out of the dark. after that it moves with the page
     const top = W.top || 0, y0 = -(F.yy + (top > 0 ? top * .10 : top) - h / 2) * 2 / h * 5.2 / focal;
@@ -199,8 +199,8 @@ try { (() => {
     /* the lamp: behind the word, or inside the picture that is in the gate */
     const cur = frames[clamp(Math.round(W.pos) + EXTRA, 0, frames.length - 1)], show = W.show * (1 - W.sheet) * (1 - pull), e = Math.min(1, dt * 4), shut = show > .5;
     const lit = shut ? cur.glow.map(v => .10 + v * 1.25) : [.93, .90, .97]; for (let i = 0; i < 3; i++) tone[i] += (lit[i] - tone[i]) * e;
-    const sun = pull > .5 && shots.now && shots.light(); if (sun) for (let i = 0; i < 3; i++) lit[i] = sun.tint[i];
-    const go = sun ? [clamp(.5 + (fx / k0 + (sun.x - .5) * picW * big) / w, -.1, 1.1), clamp(.5 + (sun.y - .5) * picW * .5625 * big / h, 0, 1.1), .5 * W.show, 5] : shut ? [.5, 1 - (F.yy + top) / h, 1.2 * show, 2.6] : [clamp(D.x / w, .1, .9) + lx * .30, 1 - D.y / h - ly * .34 - .03, D.lamp * (petals.mode === 1 ? mix(.5, 1, smooth(petals.age / 2.6)) : 1) * (1 + D.fly * .5 + M.beat * M.k * .4) * (1 - .68 * M.k), mix(6.5, 3.2, D.fly)];
+    const face = M1 > .5 && shots.me, sun = face ? shots.light(face) : pull > .5 && shots.now && shots.light(); if (sun) for (let i = 0; i < 3; i++) lit[i] = sun.tint[i];
+    const go = sun ? [clamp(.5 + ((face ? 0 : fx / k0) + (sun.x - .5) * picW * (face ? S0 : big)) / w, -.1, 1.1), clamp(.5 + (sun.y - .5) * picW * .5625 * (face ? S0 : big) / h, 0, 1.1), .5 * (face ? M1 : W.show), 5] : shut ? [.5, 1 - (F.yy + top) / h, 1.2 * show, 2.6] : [clamp(D.x / w, .1, .9) + lx * .30, 1 - D.y / h - ly * .34 - .03, D.lamp * (petals.mode === 1 ? mix(.5, 1, smooth(petals.age / 2.6)) : 1) * (1 + D.fly * .5 + M.beat * M.k * .4) * (1 - .68 * M.k), mix(6.5, 3.2, D.fly)];
     for (let i = 0; i < 4; i++) lamp[i] += (go[i] - lamp[i]) * (i < 2 && !shut && Math.abs(go[1] - lamp[1]) < .5 ? Math.min(1, dt * 9) : e);
     const covered = pull >= .999 && shots.now && W.show > .99 && W.sheet === 0;
     if (!covered) G.pass(smoke, back, { uNoise: noiseTex, uSmoke: air.smoke, uRes: [back.w, back.h], uT: t % 4000, uShow: show, uFlick: flick, uHouse: 1 - .7 * show, uTone: tone, uLamp: lamp, uMus: M.k, uAud: [M.bass, M.mid, M.high, M.beat], uLogo: [W.logo[0] / w, 1 - W.logo[1] / h] });
@@ -239,6 +239,7 @@ try { (() => {
     // the shot itself sits in that frame until the camera has backed away, and then the project's own picture takes over
     const on = W.show * smooth((pull - .10) / .34);
     if (on > .002) { gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.ALWAYS); shots.draw({ cam: covered ? [0, 0, focal, as] : cam, rect: [0, yc, 1.6 * big, .9 * big], ox, res: [scene.w, scene.h], t, full: picW * big * dpr, pull, alpha: on, tilt: [lx, ly], shade: smooth((pull - .5) * 2.4) }); gl.depthFunc(gl.LESS); }
+    if (M1 > .002 && shots.me) { gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.ALWAYS); shots.draw({ me: shots.me, cam: [0, 0, focal, as], rect: [0, (W.meY || 0) * k0, 1.6 * S0, .9 * S0], res: [scene.w, scene.h], t, full: picW * S0 * dpr, pull: 1, alpha: M1, tilt: [lx, ly], shade: 1 }); gl.depthFunc(gl.LESS); }
 
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     petals.draw({ cam: [cx * .4, cy * .4, 0, W.show], tilt: [-lx * .55, -ly * .40], as, t, fly: D.fly, some: some * W.petals * clamp(.4 + W.quality * .7, .7, 1), big: W.petals > .02 ? W.petals * (1 - W.sheet * .5) : 0, mono: M.k, light: [(lamp[0] * 2 - 1) * as, lamp[1] * 2 - 1, lamp[2]], where: spot, hush: soft, beat: M.beat * M.k });
@@ -247,10 +248,10 @@ try { (() => {
     /* develop the picture */
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, plate.f); gl.blitFramebuffer(0, 0, scene.w, scene.h, 0, 0, plate.w, plate.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     const q = [qa.w, qa.h], from = [lamp[0], lamp[1]];
-    G.pass(seed, qa, { uScene: plate, uRes: q, uLamp: lamp, uTone: tone, uGain: mix(mix(.8, .55, W.show), 1.1, pull), uCut: mix(.10, .42, pull) });
+    G.pass(seed, qa, { uScene: plate, uRes: q, uLamp: lamp, uTone: tone, uGain: mix(mix(.8, .55, W.show), 1.1, Math.max(pull, M1)), uCut: mix(.10, .42, Math.max(pull, M1)) });
     G.pass(blur, qb, { uV: qa, uRes: q, uDir: [1.6, 0] }); G.pass(blur, qc, { uV: qb, uRes: q, uDir: [0, 1.6] });
     G.pass(shaft, qb, { uV: qa, uRes: q, uAt: from, uStep: .11 }); G.pass(shaft, qa, { uV: qb, uRes: q, uAt: from, uStep: .11 / 7 });
-    G.pass(develop, null, { uBack: back, uScene: plate, uRays: qa, uGlow: qc, uNoise: noiseTex, uRes: [canvas.width, canvas.height], uShafts: mix(1.15, 2.1, show) * flick, uBloom: mix(mix(.34, .26, show), .5, pull), uOver: mix(.55, .12, show) });
+    G.pass(develop, null, { uBack: back, uScene: plate, uRays: qa, uGlow: qc, uNoise: noiseTex, uRes: [canvas.width, canvas.height], uShafts: mix(1.15, 2.1, show) * flick, uBloom: mix(mix(.34, .26, show), .5, Math.max(pull, M1)), uOver: mix(.55, .12, show) });
 
     pace(raw);
   };

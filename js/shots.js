@@ -68,6 +68,9 @@
       await G.fill(pic, a); await G.fill(far, b); s.ok = true; return true;
     })().catch(() => { s.bad = true; });
     const drop = () => { for (const s of LIST) if (s.ok && s !== S.now?.s && s !== S.next?.s && s !== S.want && s !== LIST[(S.k + 1) % LIST.length]) { gl.deleteTexture(s.tex.pic.t); gl.deleteTexture(s.tex.far.t); s.got = s.tex = null; s.ok = false; } };
+    /* one shot kept apart from the film: purple. it is the last thing on the page, and behind the news */
+    const ME = { pic: 'me', id: '', at: .5, light: [.375, .30], tint: [.62, .34, 1], from: [-.013, .004, .02], to: [.012, -.003, .13], mist: .22, ex: .74 }; S.me = null;
+    S.portrait = async () => { await load(ME); S.me ||= roll(ME); return ME.ok; }; S.again = () => { if (S.me) { S.me.age = 0; S.me.dev = 0; S.me.soft = 14; } };
     const roll = (s, first) => ({ s, age: 0, first, dev: 0, soft: first ? 26 : 9 });
     S.load = load;
     S.first = async () => { await load(LIST[0]); S.now ||= roll(LIST[0], true); S.ready = true; load(LIST[1]); };
@@ -77,6 +80,7 @@
       if (S.next) { S.now = S.next; S.now.in = 1; } S.next = roll(LIST[k]); S.next.in = 0; S.next.quick = quick; S.k = k; load(LIST[(k + 1) % LIST.length]); S.changed && S.changed(LIST[k], k);
     };
     S.step = (dt, playing) => {
+      if (S.me && S.meOn) { const r = S.me; r.age += dt * .8; if (r.age > .9) r.dev = clamp(r.dev + dt / 2.6, 0, 1.6); r.soft *= Math.exp(-dt * 2.2); }
       if (!S.now) return; S.t += dt;
       for (const r of [S.now, S.next]) if (r) { r.age += playing || r.age < 3 || r === S.next ? dt : dt * .35; if (r.age > (r.first ? 1.5 : r.quick ? .25 : .7)) r.dev += dt / (r.dev > .6 ? 1.5 : r.quick ? 1.9 : 3.1); r.dev = clamp(r.dev, 0, 1.6); r.soft *= Math.exp(-dt * (r.first ? 1.9 : 2.6)); }
       if (S.next) { S.next.in += dt / (S.next.quick ? .9 : CUT); if (S.next.in >= 1) { S.next.in = 1; S.now = S.next; S.next = null; drop(); } }
@@ -85,13 +89,13 @@
     };
     /* where the light of the shot on show is, for the shafts. in the frame's own 0..1 */
     const fitOf = s => { const t = s.tex.pic, ar = t.w / t.h, z = .90; return ar > 16 / 9 ? [16 / 9 / ar * z, z] : [z, ar / (16 / 9) * z]; };
-    S.light = () => { const s = (S.next && S.next.in > .5 ? S.next : S.now).s; if (!s.ok) return null; const f = fitOf(s); return { x: (s.light[0] - .5) / f[0] + .5, y: (s.light[1] - .5) / f[1] + .5, tint: s.tint }; };
+    S.light = me => { const s = (me || (S.next && S.next.in > .5 ? S.next : S.now)).s; if (!s.ok) return null; const f = fitOf(s); return { x: (s.light[0] - .5) / f[0] + .5, y: (s.light[1] - .5) / f[1] + .5, tint: s.tint }; };
     S.at = () => { const x = r => r && r.s.ok ? .5 + (r.s.at - .5) / fitOf(r.s)[0] : .5, a = x(S.now), b = S.next ? x(S.next) : a; return [a, b, S.next ? smooth(S.next.in) : 0]; };
     /* rect: middle and size in the world. pull: 1 when it fills the screen */
-    S.draw = ({ cam, rect, res, t, full, pull, alpha, tilt, shade, ox }) => {
+    S.draw = ({ cam, rect, res, t, full, pull, alpha, tilt, shade, ox, me }) => {
       gl.useProgram(prog.p); gl.bindVertexArray(vao); const u = prog.u; gl.uniform1i(u.uPic, 0); gl.uniform1i(u.uFar, 1); gl.uniform1i(u.uNoise, 2); G.bind(2, noise); gl.uniform4f(u.uCam, ...cam); gl.uniform1f(u.uZ, .004); gl.uniform2f(u.uRes, ...res); gl.uniform1f(u.uT, t % 4000); gl.uniform1f(u.uFull, full); gl.uniform1f(u.uPull, pull); gl.uniform1f(u.uAlpha, alpha); gl.uniform1f(u.uShade, shade);
-      [S.now, S.next].forEach((r, i) => {
-        if (!r || !r.s.ok) return; const s = r.s, f = fitOf(s), g = r.age / LEN, k = g < 1 ? g : 1 + (1 - Math.exp(-(g - 1) * .8)) * .5, m = s.from.map((a, i) => mix(a, s.to[i], k));
+      (me ? [me] : [S.now, S.next]).forEach((r, i) => {
+        if (!r || !r.s.ok) return; const s = r.s, f = fitOf(s), g = r.age / LEN, k = me ? .5 - .5 * Math.cos(r.age * .17) : g < 1 ? g : 1 + (1 - Math.exp(-(g - 1) * .8)) * .5, m = s.from.map((a, i) => mix(a, s.to[i], k));
         G.bind(0, s.tex.pic); G.bind(1, s.tex.far); gl.uniform4f(u.uRect, rect[0] + (ox ? ox[i] : 0), rect[1], rect[2], rect[3]); gl.uniform2f(u.uSize, s.tex.pic.w, s.tex.pic.h); gl.uniform2f(u.uFit, ...f); gl.uniform2f(u.uLight, ...s.light); gl.uniform2f(u.uHub, s.at, .5); gl.uniform3f(u.uTint, ...s.tint); gl.uniform3f(u.uMove, m[0] - tilt[0] * .045, m[1] + tilt[1] * .03, m[2]);
         gl.uniform1f(u.uDev, r.dev); gl.uniform1f(u.uIn, i ? clamp(r.in, 0, .998) : 1); gl.uniform1f(u.uBlur, r.soft * full / 2400); gl.uniform1f(u.uLens, 5 * full / 2400); gl.uniform1f(u.uFocus, .30); gl.uniform1f(u.uMist, s.mist); gl.uniform1f(u.uEx, s.ex);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
