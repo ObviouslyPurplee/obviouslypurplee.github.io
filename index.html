@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>obviouslypurple, portfolio</title>
-<meta name="claude:search" content="Portfolio site of obviouslypurple, a Roblox developer working in art direction, environments, UI and 3D. It looks like a black and white vintage film with purple tinting: the projects run past on a loop of film, each one opens in a velvet-curtained theatre, and the plugins page has a playable demo of bunny hop, a building plugin for roblox studio.">
+<meta name="claude:search" content="Portfolio site of obviouslypurple, a Roblox developer working in art direction, environments, UI and 3D. It looks like a black and white vintage film with purple tinting: the camera moves through scenes from the projects, each one opens in a velvet-curtained theatre, and the plugins page has a playable demo of bunny hop, a building plugin for roblox studio.">
 <meta name="description" content="obviouslypurple is a roblox developer working in art direction, environments, ui, 3d and production. take a seat.">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0a090b">
 <meta property="og:type" content="website"><meta property="og:url" content="https://obviouslypurple.com/">
 <meta property="og:title" content="obviouslypurple"><meta property="og:description" content="roblox developer: art direction, environments, ui, 3d and production.">
+<link rel="preload" as="image" href="img/shots/pumpkin.webp">
 <meta property="og:image" content="https://obviouslypurple.com/assets/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.png">
 <link rel="preload" href="fonts/stix-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,13 +34,14 @@
       <div class="open">
         <div class="bulbs" aria-hidden="true"><i style="--n:4"></i><i style="--n:3"></i><i style="--n:2"></i><i style="--n:1"></i><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i></div>
         <p class="presents">team op presents</p>
-        <div id="strip0"></div><span id="tag" aria-hidden="true"></span>
+        <img class="shot0" src="img/shots/pumpkin.webp" alt="" hidden>
         <div class="foot">
-          <p class="say" id="say">i’m purple. i do art direction, ui and 3d for roblox games.</p>
-          <button class="more" id="more" aria-expanded="false" aria-controls="long">read more</button>
+          <div><p class="say" id="say">i’m purple. i do art direction, ui and 3d for roblox games.</p>
+          <button class="more" id="more" aria-expanded="false" aria-controls="long">read more</button></div>
+          <a class="now" id="now" href="#showcase-halloween"><small>now showing</small><b>halloween 2021</b><i></i></a>
         </div>
         <div class="long" id="long" aria-hidden="true" inert><div id="longbox">
-          <p>i worked on rocitizens, cooked! (2.1m+ visits) and the voyage, which was shown at rdc. i’ve done brand activations for warner music group too.</p>
+          <p>i worked on <a href="#rocitizens">rocitizens</a>, <a href="#cooked">cooked!</a> (2.1m+ visits) and <a href="#voyage">the voyage</a>, which was shown at rdc. i’ve done brand activations for <a href="#wmg">warner music group</a> too.</p>
           <p>mostly i look after how a game looks: environments, lighting, ui, 3d. i also do game design, branding, marketing and live ops, and i’ve led teams.</p>
           <p>i’m open to new work, full-time or contract. i’m @obviouslypurple on discord, or find me on <a href="https://x.com/obviouslypurple" target="_blank" rel="noopener">x</a>, <a href="https://www.roblox.com/users/341680229/profile" target="_blank" rel="noopener">roblox</a> or <a href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">linktree</a>.</p>
           <button class="more" id="less">close</button>
@@ -117,9 +119,9 @@
 <h4>new site</h4>
 <ul>
 <li>Redid the whole site in black and white, with a bit of purple.</li>
-<li>The site opens on a loop of film with every project on it. Click one to go in.</li>
-<li>“read more” drops the petals on the floor and shows the longer version.</li>
-<li>Scroll and the film straightens out. Leave a project in the middle and its pictures start to play. “view all” shows all of them.</li>
+<li>The site opens on a film of the projects. The camera moves through each scene, click for the next one or click its name to go in.</li>
+<li>“read more” has the longer version. Rest on a project’s name to see it behind the words.</li>
+<li>Scroll and the camera backs away until you see the whole strip of film. Leave a project in the middle and its pictures start to play. “view all” shows all of them.</li>
 <li>Projects open in a theatre. The galleries are cassette tapes.</li>
 <li>Petals blow across when you change page.</li>
 <li>Every project has its own link.</li>
@@ -187,7 +189,7 @@
 <script src="js/garden.js"></script>
 <script src="js/gl.js"></script>
 <script src="js/air.js"></script>
-<script src="js/petals.js"></script>
+<script src="js/petals.js"></script><script src="js/shots.js"></script>
 <script src="js/world.js"></script>
 <script src="js/stage.js"></script>
 <script src="js/theatre.js"></script>

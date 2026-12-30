@@ -1,4 +1,4 @@
-/* the canvas behind the home page: a lamp shining through moving smoke, thousands of petals, and the ribbon of film */
+/* the canvas behind the home page: the opening shots, the ribbon of film they turn out to be part of, smoke and petals */
 try { (() => {
   const { clamp, mix, smooth, still, music: M } = OP;
   const canvas = OP.$('#world');
@@ -34,7 +34,7 @@ try { (() => {
       o=vec4(c,clamp(d,0.,1.));}`);
   const film = G.program(`layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aUV;${CAM}
     out vec2 vUV;out vec3 vN,vP;void main(){vUV=aUV;vN=aN;vP=aP;gl_Position=project(aP);}`,
-    `in vec2 vUV;in vec3 vN,vP;uniform sampler2D uPic,uEdge,uNext;uniform float uSlip,uNextAR,uPicAR,uBare,uFade,uFlick,uLeader,uHover,uLoop;out vec4 o;
+    `in vec2 vUV;in vec3 vN,vP;uniform sampler2D uPic,uEdge,uNext;uniform float uSlip,uNextAR,uPicAR,uBare,uFade,uFlick,uHover;out vec4 o;
     float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
     float cov(float d){return clamp(.5-d/max(fwidth(d),1e-5),0.,1.);}
     void main(){
@@ -48,7 +48,7 @@ try { (() => {
       float hole=cov(box(h,vec2(.040,.030),.013))*(1.-uBare);
       float a=(1.-hole);
       // picture, cropped to fill the frame
-      vec2 t0=p/(half_*2.)+.5;float ar=half_.x/half_.y;float depth=clamp((-vP.z-.15)/mix(2.6,12.,uLoop),0.,1.);
+      vec2 t0=p/(half_*2.)+.5;float ar=half_.x/half_.y;float depth=clamp((-vP.z-.15)/2.6,0.,1.);
       vec2 ka=uPicAR>ar?vec2(ar/uPicAR,1.):vec2(1.,uPicAR/ar),kb=uNextAR>ar?vec2(ar/uNextAR,1.):vec2(1.,uNextAR/ar);vec3 img;
       if(uSlip<=0.)img=texture(uPic,(t0-.5)*ka+.5,depth*2.6).rgb;
       else{ // the film pulls down one frame, with a smear of speed
@@ -66,15 +66,15 @@ try { (() => {
       float band=step(.452,abs(p.y))*step(abs(p.y),.498);
       c=mix(c,vec3(.68,.52,.93),txt*band*.85*(1.-uBare));
       vec3 lit=img*mix(.80,1.,flat_)*uFlick*(1.+uHover*.05);
-      if(back)lit=mix(vec3(dot(lit,vec3(.33))),lit,mix(.55,.9,uLoop))*mix(.34,.95,uLoop);
+      if(back)lit=mix(vec3(dot(lit,vec3(.33))),lit,.55)*.34;
       c=mix(c,lit,pic);
       c+=vec3(.93,.90,1.)*sheen*(1.-flat_)*(1.-uBare)*mix(1.,.45,pic);
       c*=mix(1.,.30,smoothstep(.12,1.,depth));
       o=vec4(c,a*uFade);if(o.a<.01)discard;}`);
   /* the lamp and everything bright, seen through whatever stands in front of it, then smeared away from the lamp: shafts of light */
-  const seed = G.program(OP.FSQ, `uniform vec2 uRes;uniform vec4 uLamp;uniform vec3 uTone;uniform float uGain;uniform sampler2D uScene;out vec4 o;
+  const seed = G.program(OP.FSQ, `uniform vec2 uRes;uniform vec4 uLamp;uniform vec3 uTone;uniform float uGain,uCut;uniform sampler2D uScene;out vec4 o;
     void main(){vec2 uv=gl_FragCoord.xy/uRes,e=.75/uRes;vec4 s=(texture(uScene,uv+e*vec2(1.,1.))+texture(uScene,uv+e*vec2(-1.,1.))+texture(uScene,uv+e*vec2(1.,-1.))+texture(uScene,uv-e))*.25;
-      vec2 g=(uv-uLamp.xy)*vec2(uRes.x/uRes.y,1.);g/=min(1.,.42+uRes.x/uRes.y*.5);float r=dot(g,g);o=vec4(uTone*uLamp.z*(.80*exp(-r*uLamp.w*2.6)+.10*exp(-r*uLamp.w*.6))*s.a*s.a+max(s.rgb-.10,0.)*uGain,1.);}`);
+      vec2 g=(uv-uLamp.xy)*vec2(uRes.x/uRes.y,1.);g/=min(1.,.42+uRes.x/uRes.y*.5);float r=dot(g,g);o=vec4(uTone*uLamp.z*(.80*exp(-r*uLamp.w*2.6)+.10*exp(-r*uLamp.w*.6))*s.a*s.a+max(s.rgb-uCut,0.)*uGain,1.);}`);
   const shaft = G.program(OP.FSQ, `uniform vec2 uRes,uAt;uniform float uStep;uniform sampler2D uV;out vec4 o;
     void main(){vec2 uv=gl_FragCoord.xy/uRes,d=(uAt-uv)*uStep;vec3 c=vec3(0.);float w=1.,s=0.;for(int i=0;i<8;i++){c+=texture(uV,uv).rgb*w;s+=w;w*=.90;uv+=d;}o=vec4(c/s,1.);}`);
   const blur = G.program(OP.FSQ, `uniform vec2 uRes,uDir;uniform sampler2D uV;out vec4 o;
@@ -91,7 +91,7 @@ try { (() => {
   gl.bindVertexArray(filmVAO); gl.bindBuffer(gl.ARRAY_BUFFER, filmVBO); gl.bufferData(gl.ARRAY_BUFFER, vbuf.byteLength, gl.DYNAMIC_DRAW);
   [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, STRIDE * 4, o); });
 
-  gl.bindVertexArray(null); const noiseTex = G.noise(), air = OP.Air(G, noiseTex), petals = OP.Petals(G);
+  gl.bindVertexArray(null); const noiseTex = G.noise(), air = OP.Air(G, noiseTex), petals = OP.Petals(G), shots = W.shots = OP.Shots(G, noiseTex);
 
   /* ---------- textures: each project's cover, and the lettering on the film's edge ---------- */
   const list = OP.projects, EXTRA = 3;
@@ -148,19 +148,6 @@ try { (() => {
       x += tx * STEP * FL; y += ty * STEP * FL; z += tz * STEP * FL;
     }
   };
-  /* the opening: before it is threaded through the gate the film runs round and round in one big loop, like a reel let go.
-     the camera sits just outside it. `open` pulls the loop in from far away when the page arrives */
-  const loop = { on: 0, open: 1, v: 0, dim: 0, tx: 0, ty: 0 };
-  const LR = 2.35, round = (c, out) => {
-    const r = LR * mix(1.9, 1, loop.open), a = c * FL / LR, sa = Math.sin(a), ca = Math.cos(a), P = .285, q = 1 / Math.hypot(1, P), wob = Math.sin(a * 1.5 + loop.t * .6) * .10;
-    const N = [sa, 0, ca], T = [ca * q, P * q, -sa * q], U = [N[1] * T[2] - N[2] * T[1], N[2] * T[0] - N[0] * T[2], N[0] * T[1] - N[1] * T[0]], C = [r * sa, a * LR * P + wob, r * ca - r];
-    const lean = -.13 - loop.tx * .10, dip = .21 + loop.ty * .16, yaw = loop.tx * .34 + (1 - loop.open) * 2.2; let n = 0;
-    for (const v of [C, U, N]) { // turn it about its own middle, then tip it towards the lens
-      let x = v[0], y = v[1], z = v[2] + (v === C ? r : 0); const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = z * Math.cos(yaw) - x * Math.sin(yaw), y2 = y * Math.cos(dip) - z1 * Math.sin(dip), z2 = z1 * Math.cos(dip) + y * Math.sin(dip);
-      out[n++] = x1 * Math.cos(lean) - y2 * Math.sin(lean); out[n++] = x1 * Math.sin(lean) + y2 * Math.cos(lean); out[n++] = z2;
-    }
-    out[2] += -LR - (w < 700 ? 1.5 : 1.6) - (1 - loop.open) * 4 - loop.dim * 3.4; out[1] += .60 * (w < 700 ? .55 : 1) + loop.dim * .5; return out;
-  };
   const at = (s, out) => { const a = path[s >= 0 ? 0 : 1], f = Math.min(Math.abs(s) * SEG, NS - .001), i = f | 0, t = f - i, o = i * 9; for (let k = 0; k < 9; k++) out[k] = a[o + k] + (a[o + 9 + k] - a[o + k]) * t; return out; };
 
   /* ---------- camera ---------- */
@@ -188,29 +175,17 @@ try { (() => {
 
   /* ---------- draw ---------- */
   let flick = 1, tone = [.9, .87, .93], lamp = [.5, .5, 0, 7], hover = 0, lastY = 0, word = '', lx = 0, ly = 0, some = 0, warm = 0, soft = [0, 0, 0, 0, 0]; const A = new Float32Array(9), B9 = new Float32Array(9);
-  /* which picture is under this point of the screen, while the film is running loose */
-  const toScreen = (x, y, z) => { const d = 5.2 - z; return [((x - cx) / d + cx / 5.2) * focal * h / 2 + w / 2, h / 2 - ((y - cy) / d + cy / 5.2) * focal * h / 2, z]; };
-  W.under = (X, Y) => {
-    let best = null; if (loop.on < .9 || loop.dim > .1) return null; const N = list.length;
-    for (let j = Math.ceil(W.pos - 5); j < W.pos + 5; j++) {
-      const f = frames[(j % N + N) % N + EXTRA], q = [[-.48, -.45], [.48, -.45], [.48, .45], [-.48, .45]].map(([a, b]) => { round(j - W.pos + a, A); return toScreen(A[0] + A[3] * b, A[1] + A[4] * b, A[2] + A[5] * b); });
-      const zz = (q[0][2] + q[1][2]) / 2; let side = 0; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; side += Math.sign((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])); }
-      if (Math.abs(side) === 4 && zz > -3.4 && (!best || zz > best.z)) { const xs = q.map(p => p[0]), ys = q.map(p => p[1]); best = { z: zz, j, p: f.p, rect: [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] }; }
-    }
-    return best;
-  };
-  W.loop = loop;
   const rectWorld = r => { const k = 5.2 / focal * 2 / h; return [(r.left + r.width / 2 - w / 2) * k, -(r.top + r.height / 2 - h / 2) * k, r.width * k, r.height * k]; };
   W.frame = (now, dt, raw) => {
-    if (W.paused) return;
+    if (W.paused) return; shots.step(dt, W.pull > .98 && !W.reading && W.show > .5, W.reading ? 1 : 0, W.held);
     const t = now / 1000, F = fit(), as = w / h, D = W.scene; focal = 5.2 * F.fw * 2 / h / 1.6;
     // on the way in the film comes up out of the dark. after that it moves with the page
-    const top = W.top || 0, far = 0, y0 = -(F.yy + (top > 0 ? top * .10 : top) - h / 2) * 2 / h * 5.2 / focal;
+    const top = W.top || 0, y0 = -(F.yy + (top > 0 ? top * .10 : top) - h / 2) * 2 / h * 5.2 / focal;
     // the film is a spring that chases the scroll position
-    // before the scroll takes hold of it, it runs by itself
-    const hold = W.hold; loop.t = t; loop.tx += (lx - loop.tx) * Math.min(1, dt * 3); loop.ty += (ly - loop.ty) * Math.min(1, dt * 3); loop.dim += ((W.dim || 0) - loop.dim) * Math.min(1, dt * 3.2); loop.on = W.wild;
-    for (let left = Math.min(raw || dt, .2), k; left > 0; left -= k) { k = Math.min(left, 1 / 60); W.vel += (((W.target - W.pos) * 62 - W.vel * 15) * hold + ((loop.slow ? .06 : .34) - W.vel) * (1 - hold) * 1.7) * k; W.pos += W.vel * k; }
-    if (hold <= 0) { const N = list.length; if (W.pos > 8) W.pos -= N; if (W.pos < 8 - N) W.pos += N; }
+    for (let left = Math.min(raw || dt, .2), k; left > 0; left -= k) { k = Math.min(left, 1 / 60); W.vel += ((W.target - W.pos) * 62 - W.vel * 15) * k; W.pos += W.vel * k; }
+    /* at the top of the page one frame of the film is so close that it fills the screen. scrolling backs away from it */
+    const pull = W.pull, picW = F.fw, S0 = Math.max(w / picW, h / (picW * .5625)) * 1.002, big = Math.exp(Math.log(S0) * pull), k0 = 5.2 / focal * 2 / h, slack = Math.max(0, (picW * big - w) / 2), sat = shots.at();
+    const slide = a => clamp((.5 - a) * picW * big, -slack, slack) * k0 * smooth(pull * 1.6), ox = [slide(sat[0]), slide(sat[1])], fx = mix(ox[0], ox[1], sat[2]), yc = y0 * (1 - pull);
     cx += (mx * .55 - cx) * Math.min(1, dt * 3); cy += (-my * .35 - cy) * Math.min(1, dt * 3); lx += (mx - lx) * Math.min(1, dt * 2.2); ly += (my - ly) * Math.min(1, dt * 2.2);
     flick += (.965 + R() * .05 - flick) * .35; hover += ((W.hover ? 1 : 0) - hover) * .15; some += (D.some - some) * Math.min(1, dt * (D.some > some ? 6 : 1.6));
 
@@ -222,45 +197,48 @@ try { (() => {
     air.step(dt, t % 4000, as, clamp(-moved * .25, -2, 2), .75 + 1.1 * M.k + (petals.mode === 1 && petals.age > 1 && petals.age < 4 ? 2.4 : 0)); petals.step(dt, t, as, air.vel, spot, clamp(shift, -1, 1), M.beat * M.k, (1 - .86 * M.k) * mix(.16, 1, smooth((petals.age - 3) / 1.5)) * clamp(spot[2] / .6, .35, 1)); if (W.dry) return;
 
     /* the lamp: behind the word, or inside the picture that is in the gate */
-    const wild = W.wild, cur = frames[clamp(Math.round(W.pos) + EXTRA, 0, frames.length - 1)], show = W.show * (1 - W.sheet) * (1 - wild), e = Math.min(1, dt * 4), shut = show > .5;
+    const cur = frames[clamp(Math.round(W.pos) + EXTRA, 0, frames.length - 1)], show = W.show * (1 - W.sheet) * (1 - pull), e = Math.min(1, dt * 4), shut = show > .5;
     const lit = shut ? cur.glow.map(v => .10 + v * 1.25) : [.93, .90, .97]; for (let i = 0; i < 3; i++) tone[i] += (lit[i] - tone[i]) * e;
-    const go = shut ? [.5, 1 - (F.yy + top) / h, 1.2 * show, 2.6] : [clamp(D.x / w, .1, .9) + lx * .30, 1 - D.y / h - ly * .34 - .03, D.lamp * (petals.mode === 1 ? mix(.5, 1, smooth(petals.age / 2.6)) : 1) * (1 + D.fly * .5 + M.beat * M.k * .4) * (1 - .68 * M.k), mix(6.5, 3.2, D.fly)];
+    const sun = pull > .5 && shots.now && shots.light(); if (sun) for (let i = 0; i < 3; i++) lit[i] = sun.tint[i];
+    const go = sun ? [clamp(.5 + (fx / k0 + (sun.x - .5) * picW * big) / w, -.1, 1.1), clamp(.5 + (sun.y - .5) * picW * .5625 * big / h, 0, 1.1), .5 * W.show, 5] : shut ? [.5, 1 - (F.yy + top) / h, 1.2 * show, 2.6] : [clamp(D.x / w, .1, .9) + lx * .30, 1 - D.y / h - ly * .34 - .03, D.lamp * (petals.mode === 1 ? mix(.5, 1, smooth(petals.age / 2.6)) : 1) * (1 + D.fly * .5 + M.beat * M.k * .4) * (1 - .68 * M.k), mix(6.5, 3.2, D.fly)];
     for (let i = 0; i < 4; i++) lamp[i] += (go[i] - lamp[i]) * (i < 2 && !shut && Math.abs(go[1] - lamp[1]) < .5 ? Math.min(1, dt * 9) : e);
-    G.pass(smoke, back, { uNoise: noiseTex, uSmoke: air.smoke, uRes: [back.w, back.h], uT: t % 4000, uShow: show, uFlick: flick, uHouse: 1 - .7 * show, uTone: tone, uLamp: lamp, uMus: M.k, uAud: [M.bass, M.mid, M.high, M.beat], uLogo: [W.logo[0] / w, 1 - W.logo[1] / h] });
+    const covered = pull >= .999 && shots.now && W.show > .99 && W.sheet === 0;
+    if (!covered) G.pass(smoke, back, { uNoise: noiseTex, uSmoke: air.smoke, uRes: [back.w, back.h], uT: t % 4000, uShow: show, uFlick: flick, uHouse: 1 - .7 * show, uTone: tone, uLamp: lamp, uMus: M.k, uAud: [M.bass, M.mid, M.high, M.beat], uLogo: [W.logo[0] / w, 1 - W.logo[1] / h] });
 
     /* film and petals. alpha holds how much of the background still shows through */
     G.into(scene); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
     // petals keep away from anything you are meant to read
     let H = null; if (D.hush) for (const el of D.hush) { const r = el.getBoundingClientRect(); if (r.height) H = H ? { left: Math.min(H.left, r.left), right: Math.max(H.right, r.right), top: Math.min(H.top, r.top), bottom: Math.max(H.bottom, r.bottom) } : r; } const to = H ? [((H.left + H.right) / w - 1) * as, 1 - (H.top + H.bottom) / h, (H.right - H.left) / h, (H.bottom - H.top) / h, 1] : [...soft.slice(0, 4), 0]; if (soft[4] < .03) soft = [...to.slice(0, 4), soft[4]]; for (let i = 0; i < 5; i++) soft[i] += (to[i] - soft[i]) * Math.min(1, dt * (i < 4 ? 20 : 4));
     const cam = [cx * W.show, cy * W.show, focal, as];
-    if (W.show > .002) {
-      walk(1, t); walk(-1, t); wind(cur, Math.abs(W.pos - cur.k) > .06 || W.sheet > 0 || W.show < .98 || wild > .001, now, dt);
+    if (W.show > .002 && !covered) {
+      walk(1, t); walk(-1, t); wind(cur, Math.abs(W.pos - cur.k) > .06 || W.sheet > 0 || W.show < .98 || pull > .02, now, dt);
       gl.useProgram(film.p); gl.uniform4fv(film.u.uCam, cam); gl.uniform1i(film.u.uPic, 0); gl.uniform1i(film.u.uEdge, 1); gl.uniform1i(film.u.uNext, 2); gl.uniform1f(film.u.uFlick, .985 + (flick - .98) * .5);
       gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.blendFuncSeparate(gl.ONE, gl.ZERO, gl.ZERO, gl.ZERO); gl.bindVertexArray(filmVAO); gl.bindBuffer(gl.ARRAY_BUFFER, filmVBO);
-      const slots = [], reach = 9.6; if (wild > 0) { const N = list.length; for (let j = Math.ceil(W.pos - reach); j < W.pos + reach; j++) slots.push([frames[(j % N + N) % N + EXTRA], j]); } else for (const f of frames) slots.push([f, f.k]);
-      gl.uniform1f(film.u.uLoop, wild);
-      for (const [f, j] of slots) {
-        const c = j - W.pos, m0 = W.sheet; if ((Math.abs(c) > SPAN - .6 && !(m0 > 0 && f.p) && wild <= 0) || (m0 >= 1)) continue;
-        loadCover(f); if (Math.abs(c) < 1.3 && (wild <= 0 || Math.abs(W.vel) < 1)) sharpen(f);
+      const near = big - 1;
+      for (const f of frames) {
+        const c = f.k - W.pos, m0 = W.sheet; if ((Math.abs(c) > SPAN - .6 && !(m0 > 0 && f.p)) || (m0 >= 1)) continue;
+        loadCover(f); if (Math.abs(c) < 1.3) sharpen(f);
         // when the contact sheet opens, every frame leaves the ribbon and flies to its own cell
         let m = 0, tw = null, spin = 0;
         if (m0 > 0) { if (!f.p) m = m0; else { const r = W.cell(f.k); m = OP.ease.inOut(clamp(m0 * 1.7 - (f.k % 6) * .11)); if (r) { tw = rectWorld(r); spin = Math.sin(m * Math.PI) * (f.k % 2 ? 1 : -1) * .7; } } }
         for (let i = 0; i <= SEG; i++) {
-          at(clamp(c - .5 + i / SEG, -SPAN + .01, SPAN - .01), A); let y1 = y0;
-          if (wild > 0) { round(c - .5 + i / SEG, B9); for (let n = 0; n < 9; n++) A[n] = mix(A[n], B9[n], wild); y1 *= 1 - wild; }
+          at(clamp(c - .5 + i / SEG, -SPAN + .01, SPAN - .01), A);
           for (let e = 0; e < 2; e++) {
-            const o = (i * 2 + e) * STRIDE, q = (e - .5) * 1.2; let X = A[0] + A[3] * q, Y = A[1] + A[4] * q + y1, Z = A[2] + A[5] * q - far * 7, nx = A[6], ny = A[7], nz = A[8];
+            const o = (i * 2 + e) * STRIDE, q = (e - .5) * 1.2; let X = (A[0] + A[3] * q) * big + fx, Y = (A[1] + A[4] * q) * big + yc, Z = (A[2] + A[5] * q) * (1 + near * .45), nx = A[6], ny = A[7], nz = A[8];
             if (tw) { const gx = (i / SEG - .5) * tw[2], co = Math.cos(spin), si = Math.sin(spin); X = mix(X, tw[0] + gx * co, m); Y = mix(Y, tw[1] + q / 1.2 * tw[3], m); Z = mix(Z, gx * si, m) + Math.sin(m * Math.PI) * .7; nx = mix(nx, 0, m); ny = mix(ny, 0, m); nz = mix(nz, 1, m); }
             vbuf[o] = X; vbuf[o + 1] = Y; vbuf[o + 2] = Z; vbuf[o + 3] = nx; vbuf[o + 4] = ny; vbuf[o + 5] = nz; vbuf[o + 6] = i / SEG; vbuf[o + 7] = e;
           }
         }
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, vbuf); const on = f === play.f && f === cur && wild <= 0, lead = wild > 0 && j !== f.k && frames[j + EXTRA], pic = on && play.a || f.pic, next = on && play.slip > 0 && play.b || lead && lead.pic || pic; G.bind(0, pic); G.bind(1, f.edge); G.bind(2, next); gl.uniform1f(film.u.uSlip, next === pic ? 0 : lead ? smooth((.5 - wild) / .4) : play.slip); gl.uniform1f(film.u.uNextAR, next.w / next.h);
-        gl.uniform1f(film.u.uPicAR, pic.w / pic.h); gl.uniform1f(film.u.uBare, tw ? m : 0); gl.uniform1f(film.u.uHover, wild > .5 ? (j === loop.over ? 4 : 0) : Math.abs(c) < .5 ? hover : 0);
-        gl.uniform1f(film.u.uFade, W.show * (f.p ? (Math.abs(c) > SPAN - .7 && wild <= 0 ? m : 1) : 1 - m0) * mix(j === f.k || lead ? smooth((SPAN - .6 - Math.abs(c)) * 2 + (tw ? 9 : 0)) : 0, smooth((reach - Math.abs(c)) * 1.2), wild > 0 ? smooth(wild * 1.6) : 0) * (1 - loop.dim * .7));
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, vbuf); const on = f === play.f && f === cur, pic = on && play.a || f.pic, next = on && play.slip > 0 && play.b || pic; G.bind(0, pic); G.bind(1, f.edge); G.bind(2, next); gl.uniform1f(film.u.uSlip, next === pic ? 0 : play.slip); gl.uniform1f(film.u.uNextAR, next.w / next.h);
+        gl.uniform1f(film.u.uPicAR, pic.w / pic.h); gl.uniform1f(film.u.uBare, tw ? m : 0); gl.uniform1f(film.u.uHover, Math.abs(c) < .5 ? hover : 0);
+        gl.uniform1f(film.u.uFade, W.show * (f.p ? (Math.abs(c) > SPAN - .7 ? m : 1) : 1 - m0) * smooth((SPAN - .6 - Math.abs(c)) * 2 + (tw ? 9 : 0)));
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, (SEG + 1) * 2);
       }
       gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     }
+    // the shot itself sits in that frame until the camera has backed away, and then the project's own picture takes over
+    const on = W.show * smooth((pull - .10) / .34);
+    if (on > .002) { gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.ALWAYS); shots.draw({ cam: covered ? [0, 0, focal, as] : cam, rect: [0, yc, 1.6 * big, .9 * big], ox, res: [scene.w, scene.h], t, full: picW * big * dpr, pull, alpha: on, tilt: [lx, ly], shade: smooth((pull - .5) * 2.4), held: W.held }); gl.depthFunc(gl.LESS); }
 
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     petals.draw({ cam: [cx * .4, cy * .4, 0, W.show], tilt: [-lx * .55, -ly * .40], as, t, fly: D.fly, some: some * W.petals * clamp(.4 + W.quality * .7, .7, 1), big: W.petals > .02 ? W.petals * (1 - W.sheet * .5) : 0, mono: M.k, light: [(lamp[0] * 2 - 1) * as, lamp[1] * 2 - 1, lamp[2]], where: spot, hush: soft, beat: M.beat * M.k });
@@ -269,18 +247,20 @@ try { (() => {
     /* develop the picture */
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, plate.f); gl.blitFramebuffer(0, 0, scene.w, scene.h, 0, 0, plate.w, plate.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     const q = [qa.w, qa.h], from = [lamp[0], lamp[1]];
-    G.pass(seed, qa, { uScene: plate, uRes: q, uLamp: lamp, uTone: tone, uGain: mix(.8, .55, W.show) });
+    G.pass(seed, qa, { uScene: plate, uRes: q, uLamp: lamp, uTone: tone, uGain: mix(mix(.8, .55, W.show), 1.1, pull), uCut: mix(.10, .42, pull) });
     G.pass(blur, qb, { uV: qa, uRes: q, uDir: [1.6, 0] }); G.pass(blur, qc, { uV: qb, uRes: q, uDir: [0, 1.6] });
     G.pass(shaft, qb, { uV: qa, uRes: q, uAt: from, uStep: .11 }); G.pass(shaft, qa, { uV: qb, uRes: q, uAt: from, uStep: .11 / 7 });
-    G.pass(develop, null, { uBack: back, uScene: plate, uRays: qa, uGlow: qc, uNoise: noiseTex, uRes: [canvas.width, canvas.height], uShafts: mix(1.15, 2.1, show) * flick, uBloom: mix(.34, .26, show), uOver: mix(.55, .12, show) });
+    G.pass(develop, null, { uBack: back, uScene: plate, uRays: qa, uGlow: qc, uNoise: noiseTex, uRes: [canvas.width, canvas.height], uShafts: mix(1.15, 2.1, show) * flick, uBloom: mix(mix(.34, .26, show), .5, pull), uOver: mix(.55, .12, show) });
 
     pace(raw);
   };
+  /* the box the opening shot is really in, most of it past the edges of the screen */
+  W.shotBox = () => { const F = fit(), k = Math.max(w / F.fw, h / (F.fw * .5625)), W_ = F.fw * k, H_ = W_ * .5625, sl = Math.max(0, (W_ - w) / 2); return [(w - W_) / 2 + clamp((.5 - shots.at()[0]) * W_, -sl, sl), (h - H_) / 2, W_, H_]; };
   /* a puff of air out of one point on the screen */
   W.burst = (x, y, k = 1.6) => { petals.boom = [(x / w * 2 - 1) * w / h, 1 - y / h * 2, k]; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; air.splat(x / w * 2 - 1 + Math.cos(a) * .06, 1 - y / h * 2 + Math.sin(a) * .06, Math.cos(a) * k, Math.sin(a) * k, .12, .2); } };
   W.stir = (x, y, vx, vy, r = .3, puff = .1) => air.splat(x, y, vx, vy, r, puff);
   W.petalsNow = petals;
-  W.petals = 0; W.scrollV = 0; W.wild = 0; W.hold = 1; W.dim = 0; W.logo = [innerWidth / 2, 60]; W.cell = () => null;
+  W.petals = 0; W.scrollV = 0; W.pull = 0; W.held = false; W.logo = [innerWidth / 2, 60]; W.cell = () => null;
   W.list = frames;
 })(); } catch (e) { // a graphics card that can't manage it gets the plain version
   console.error(e); OP.world.ok = false; document.documentElement.classList.add('no-world'); OP.$('#world')?.remove();

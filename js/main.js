@@ -72,13 +72,19 @@
   };
   $('#to-sheet').onclick = () => setView('sheet'); $('#to-film').onclick = () => setView('film');
 
-  /* ---------- the opening: every project on one loop of film. rest on a picture to slow it down, click it to go in ---------- */
-  const mouse = { x: -1, y: -1, hit: null, from: null }, open = $('.open');
-  open.addEventListener('pointermove', e => { mouse.x = e.pointerType === 'mouse' && !e.target.closest('.foot,.long') ? e.clientX : -1; mouse.y = e.clientY; }); open.addEventListener('pointerleave', () => { mouse.x = -1; });
-  open.addEventListener('click', e => { if (!W.ok || L.reading || e.target.closest('a,button')) return; const hit = W.under(e.clientX, e.clientY); if (hit) { mouse.from = [hit.rect, hit.p.cover]; location.hash = hit.p.id; } else { sound.wind(.9, .6); W.burst(e.clientX, e.clientY, 2.2); } });
+  /* ---------- the opening: a film of the projects. click for the next shot, or the name to go in ---------- */
+  const open = $('.open'), nowAt = $('#now'), shots = W.shots; let lift = null;
+  if (shots) {
+    const name = s => { const p = OP.byId[s.id]; nowAt.href = '#' + p.id; nowAt.classList.add('swap'); setTimeout(() => { $('b', nowAt).textContent = p.title; nowAt.classList.remove('swap'); }, 320); };
+    shots.changed = name; name(shots.list[0]);
+    nowAt.addEventListener('click', () => { const s = (shots.next || shots.now || {}).s; if (s && scrollY < 40) lift = [W.shotBox(), s.src]; });
+    open.addEventListener('click', e => { if (L.reading || e.target.closest('a,button,.long')) return; sound.wind(.9, .5); shots.cut(shots.k + 1, true); });
+    // in the longer text, resting on the name of a project brings its shot into focus behind the words
+    let back = 0; $$('.long a[href^="#"]').forEach(a => { const k = shots.list.findIndex(s => '#' + s.id === a.hash), on = () => { clearTimeout(back); if (!L.reading) return; shots.cut(k, true); W.held = true; hero.classList.add('held'); }, off = () => { clearTimeout(back); back = setTimeout(() => { W.held = false; hero.classList.remove('held'); }, 160); }; if (matchMedia('(hover:hover)').matches) { a.addEventListener('pointerenter', on); a.addEventListener('pointerleave', off); } a.addEventListener('focus', on); a.addEventListener('blur', off); a.addEventListener('click', () => { const s = shots.list[k]; if (shots.now && (shots.now.s === s || shots.next && shots.next.s === s)) lift = [W.shotBox(), s.src]; }); });
+  }
 
   /* ---------- the loop ---------- */
-  const bar = $('#bar'), hero = $('#top'), tag = $('#tag'), endInk = $('footer .ink'), quiet = { news: [$('#posts')], end: [$('#endtext .say')], long: [$('#longbox')], say: [$('#say'), $('#more')], gate: [about, $('.gate .controls')] }; let flown = -1; let lt = performance.now(), hideAt = 0;
+  const bar = $('#bar'), hero = $('#top'), endInk = $('footer .ink'), quiet = { news: [$('#posts')], end: [$('#endtext .say')], long: [$('#longbox')], say: [$('#say'), $('#more')], gate: [about, $('.gate .controls')] }; const bar1 = $('i', nowAt); let flown = -1; let lt = performance.now(), hideAt = 0;
   const loop = now => {
     requestAnimationFrame(loop); const raw = (now - lt) / 1000; lt = now; const dt = Math.min(raw, 1 / 30);
     const y = scrollY, dy = y - lastY; lastY = y; vel += (dy / Math.max(dt, .008) - vel) * .2; if (Math.abs(vel) < 1) vel = 0;
@@ -88,21 +94,20 @@
       if (Math.abs(dy) > 2) { hideAt += dy; if (dy > 0 && hideAt < 0 || dy < 0 && hideAt > 0) hideAt = dy; } const away = y > 120 && hideAt > 30; bar.classList.toggle('away', away); gate.classList.toggle('under-bar', !away && view === 'film');
       if (W.ok && !(B.on && B.L)) {
         W.scrollV = clamp(vel, -4000, 4000); const g = gate.getBoundingClientRect(), H = innerHeight;
-        // how far the film is from being threaded through the gate, and how firmly the scroll has hold of it
-        W.wild = home.hidden || turning ? 0 : view === 'film' ? 1 - OP.smooth(y / H / 1.7) : 1; W.hold = view === 'film' || turning ? OP.smooth(y / H * 3) : 0; W.dim = L.reading ? 1 : 0; if (view === 'sheet' && !turning) W.sheet = y < H * 1.2 ? 0 : 1;
+        // how close the camera is. all the way in, one frame of the film is the whole screen
+        W.pull = home.hidden || turning ? 0 : view === 'film' ? 1 - OP.smooth((y - H * .05) / (reel.offsetTop + LEAD * step - H * .05)) : 1; W.reading = L.reading; if (view === 'sheet' && !turning) W.sheet = y < H * 1.2 ? 0 : 1;
         if (home.hidden) W.show = 0;
-        else if (view === 'film') { const r = clamp((y - reel.offsetTop) / step - LEAD, -3, LAST + .9); W.target = r < 0 ? r : dwell(r); W.show = OP.smooth((g.bottom / H) * 1.8 - .3); label(clamp(Math.round(W.pos), 0, LAST)); about.classList.toggle('moving', Math.abs(W.pos - Math.round(W.pos)) > .2 || W.pos < -.4); }
+        else if (view === 'film') { const r = clamp((y - reel.offsetTop) / step - LEAD, 0, LAST + .9); W.target = dwell(r); W.show = OP.smooth((g.bottom / H) * 1.8 - .3); label(clamp(Math.round(W.pos), 0, LAST)); about.classList.toggle('moving', Math.abs(W.pos - Math.round(W.pos)) > .2 || W.pull > .02); }
         else W.show = turning ? 1 : OP.smooth(1.5 - y / H * 1.6);
-        W.top = turning ? 0 : g.top; gate.classList.toggle('far', g.top > H * .3);
+        W.top = turning ? 0 : g.top; gate.classList.toggle('far', view === 'film' ? W.pull > .03 : g.top > H * .3);
         // what the petals are doing: loose on the wind up front, swept past as you scroll, and at the very end they come back to say goodbye
         const D = W.scene, f = home.hidden ? 1 : clamp(y / (H * .92)), bye = home.hidden && news.hidden ? null : endInk.getBoundingClientRect(), end = bye && bye.top < H * .96;
         if (end) { D.word = 'theend'; D.x = bye.left + bye.width / 2; D.y = bye.top + bye.height / 2; D.hh = bye.height / 2; D.fly = 0; D.some = 1; D.lamp = .85; }
-        else if (f < 1) { D.word = L.word; D.x = innerWidth / 2; D.y = H * (L.reading ? .8 : .40); D.hh = H * .3; D.fly = f * .35; D.some = L.reading ? 1 : .12; D.lamp = (L.reading ? .5 : 1.05) * (1 - .8 * OP.smooth((f - .3) * 1.6)); }
-        else { D.word = 'loose'; D.fly = 0; D.some = home.hidden ? .05 : view === 'film' ? .07 : .03; D.x = innerWidth / 2; D.y = H / 2; D.lamp = home.hidden ? .22 : .12; }
+        else if (f < 1) { D.word = L.word; D.x = innerWidth / 2; D.y = H * .4; D.hh = H * .3; D.fly = 0; D.some = L.reading ? .006 : .012; D.lamp = .12; }
+        else { D.word = 'loose'; D.fly = 0; D.some = home.hidden ? .05 : view === 'film' ? .02 : .012; D.x = innerWidth / 2; D.y = H / 2; D.lamp = home.hidden ? .22 : .12; }
         D.hush = end ? quiet.end : f < .6 ? quiet[L.reading ? 'long' : 'say'] : !news.hidden ? quiet.news : view === 'film' && !home.hidden ? quiet.gate : null;
         if (f !== flown) { flown = f; hero.style.setProperty('--fly', f.toFixed(3)); hero.classList.toggle('gone', f > .5); if (f > .3 && L.reading) L.read(false); }
-        const hit = mouse.x >= 0 && f < .12 && !L.reading && !home.hidden && !root.classList.contains('opening') ? W.under(mouse.x, mouse.y) : null; W.loop.over = hit ? hit.j : null; W.loop.slow = !!hit;
-        if ((hit && hit.p) !== mouse.hit) { mouse.hit = hit && hit.p; tag.classList.toggle('on', !!hit); open.style.cursor = hit ? 'pointer' : ''; if (hit) { tag.textContent = hit.p.title; sound.tick(); } } if (hit) tag.style.transform = `translate(${mouse.x}px,${mouse.y}px)`;
+        if (shots && f < 1) bar1.style.scale = `${shots.u.toFixed(3)} 1`;
         W.frame(now, Math.max(dt, .001), raw);
       }
     }
@@ -114,15 +119,15 @@
   OP.hidePage = v => { OP.pageHidden = v; W.paused = v; page.style.visibility = v ? 'hidden' : ''; page.inert = v; root.classList.toggle('locked', v); if (W.ok) $('#world').style.visibility = v ? 'hidden' : ''; };
   const where = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} return OP.byId[h] ? { page: 'project', id: h } : h === 'news' || h === 'plugins' ? { page: h } : { page: 'home', at: h }; };
   const mark = w => $$('#bar nav a').forEach(a => { const on = a.hash === (w.page !== 'home' ? '#' + w.page : w.at === 'projects' ? '#projects' : '#top'); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  const show = w => { news.hidden = w.page !== 'news'; plugins.hidden = w.page !== 'plugins'; home.hidden = w.page !== 'home'; root.classList.toggle('on-plugins', !plugins.hidden); root.classList.toggle('on-news', !news.hidden); B.show(!plugins.hidden); document.title = w.page !== 'home' ? `${w.page} · obviouslypurple` : 'obviouslypurple, portfolio'; mark(w); measure(); };
+  const show = w => { news.hidden = w.page !== 'news'; plugins.hidden = w.page !== 'plugins'; home.hidden = w.page !== 'home'; root.classList.toggle('on-plugins', !plugins.hidden); root.classList.toggle('on-news', !news.hidden); B.show(!plugins.hidden); if (shots && !home.hidden && w !== first) shots.first(); document.title = w.page !== 'home' ? `${w.page} · obviouslypurple` : 'obviouslypurple, portfolio'; mark(w); measure(); };
   const jump = (w, how) => { if (w.page !== 'home') return scrollTo(0, 0); if (w.at === 'projects') scrollTo({ top: view === 'film' ? yOf(0) : reel.offsetTop, behavior: how }); else if (w.at === 'top' || w.at === '') scrollTo({ top: 0, behavior: how }); };
-  let now_ = { page: 'home' }, keepY = 0, busy = 0;
+  let now_ = { page: 'home' }, keepY = 0, busy = 0, first;
   const route = async () => {
     const w = where(), was = now_; if (w.page === was.page && w.id === was.id) { if (w.page === 'home') { mark(w); jump(w, still ? 'auto' : 'smooth'); } return; }
     now_ = w; const my = ++busy;
     if (w.page === 'project') {
       if (was.page !== 'project') { keepY = scrollY; T.back = was.page; } let from = null, pic, name;
-      if (mouse.from) { [from, name] = mouse.from; mouse.from = null; }
+      if (lift) { [from, name] = lift; lift = null; }
       else if (was.page === 'home') {
         if (view === 'sheet') { pic = $(`.cell[href="#${w.id}"] .pic`); if (pic) { const r = pic.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) from = [r.left, r.top, r.width, r.height]; } }
         else if (projects[cur]?.id === w.id && Math.abs(W.pos - cur) < .3) { const r = aperture.getBoundingClientRect(); from = [r.left, r.top, r.width, r.height]; name = W.showing(); }
@@ -140,9 +145,9 @@
   addEventListener('hashchange', route);
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { if (a.hash === location.hash) { e.preventDefault(); jump(where(), still ? 'auto' : 'smooth'); } }));
 
-  /* ---------- first load: straight in, with the film already running, unless the link points somewhere ---------- */
+  /* ---------- first load: straight in, with the opening shot already moving, unless the link points somewhere ---------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  const first = where(); if (/^#(top|projects)?$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); first.at = ''; }
+  first = where(); if (/^#(top|projects)?$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); first.at = ''; }
   now_ = first; if (first.page !== 'project') show(first); W.petals = 1; hero.classList.add('lit-up'); scrollTo(0, 0);
   if (still) { if (first.page === 'project') T.enter(first.id, null, true); }
   else if (first.page === 'home') L.start();
