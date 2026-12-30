@@ -54,8 +54,9 @@
       const bp = ctx.createBiquadFilter(), ag = ctx.createGain(); bp.type = 'bandpass'; bp.Q.value = .8; bp.frequency.setValueAtTime(2200, t0); bp.frequency.exponentialRampToValueAtTime(8500, t0 + secs); ag.gain.value = .030; air.buffer = ab; air.connect(bp).connect(ag).connect(bus); air.start(t0);
       return () => { const t = ctx.currentTime; for (const g of [bus.gain, wet.gain]) { g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .45); } };
     },
+    /* a gust: soft noise that swells, sweeps up and dies away */
+    wind(secs = 1.5, vol = 1) { if (!ok()) return; noise(secs, 260, .7, .30 * vol, { to: 900, fade: 1.3, attack: .35 }); noise(secs * .8, 1400, .6, .045 * vol, { to: 3800, fade: 1.6, attack: .4, at: secs * .1 }); },
     paper() { if (!ok()) return; for (let i = 0; i < 6; i++) noise(.14, 2500 + Math.random() * 2500, .6, .07, { at: i * .08 }); },
-    pen() { if (!ok()) return; for (let i = 0; i < 12; i++) noise(.07, 3500 + Math.random() * 1500, 3, .022, { at: i * .1 }); },
     curtain(dur = 1) { if (!ok()) return; noise(dur, 420, .5, .16, { to: 900, fade: 1.2, attack: .25 }); for (let i = 0; i < 9; i++) noise(.025, 3800 + Math.random() * 1500, 5, .035, { at: i * dur / 9 + Math.random() * .03 }); },
     click() { if (!ok()) return; noise(.05, 1800, 1.2, .11, { fade: 4 }); },
     hop(big) { if (!ok()) return; tone(big ? 150 : 190, .12, big ? .13 : .07, { to: 70 }); noise(.05, 500, 1, big ? .09 : .045); },

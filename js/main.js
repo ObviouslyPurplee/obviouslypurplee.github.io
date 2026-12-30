@@ -1,6 +1,6 @@
 /* ties it together: header, routing, page changes, the projects section, and the one animation loop */
 (() => {
-  const { $, $$, wait, tween, ease, clamp, sound, still, stage: S, world: W, music: M, bunny: B, theatre: T, letter: L, projects } = OP;
+  const { $, $$, wait, tween, ease, clamp, sound, still, stage: S, world: W, music: M, bunny: B, theatre: T, intro: L, projects } = OP;
   const root = document.documentElement, page = $('#page'), home = $('#home'), news = $('#news'), plugins = $('#plugins');
 
   /* ---------- small furniture ---------- */
@@ -9,7 +9,7 @@
   $$('.sound').forEach(b => { b.innerHTML = '<i></i><i></i><i></i><i></i>'; b.onclick = () => { sound.on = !sound.on; paintSound(); if (!sound.on && M.on) M.toggle(false); }; });
   const logo = $('#logo'); paintSound();
   logo.onclick = () => { const r = logo.getBoundingClientRect(); W.logo = [r.left + r.width / 2, r.top + r.height / 2]; if (!M.on && !sound.on) { sound.on = true; paintSound(); } M.toggle(!M.on).catch(() => {}); };
-  $('#posts').innerHTML = OP.news.map((n, i) => `<article class="post" style="--n:${i}"><img src="${OP.thumb(n.pic)}" alt=""><div><h3>${n.who}</h3><time>${n.date}</time><p>${n.text}</p></div></article>`).join('');
+  $('#posts').innerHTML = OP.news.map((n, i) => `<article class="post" style="--n:${i}"><img src="${OP.thumb(n.pic)}" alt=""><div><h3>${n.who}</h3><time>${n.date}</time></div><p>${n.text}</p></article>`).join('');
   $$('dialog').forEach(d => { d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }); });
   $('#open-log').onclick = () => $('#log').showModal();
   { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), d = x.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); $('.grain').style.backgroundImage = `url(${c.toDataURL()})`; }
@@ -27,9 +27,16 @@
   /* ---------- the projects section ---------- */
   const reel = $('#projects'), gate = $('#gate'), about = $('#about'), aperture = $('#aperture'), sheet = $('#sheet'), LAST = projects.length - 1, LEAD = 1.2;
   sheet.innerHTML = projects.map((p, k) => `<a class="cell" href="#${p.id}" style="--n:${k}"><span class="pic"><img src="${OP.thumb(p.cover)}" alt="" loading="lazy" decoding="async"></span><b>${p.title}</b><small>${p.role}</small></a>`).join('');
+  // resting on a project in the grid flicks through its pictures. two layers take turns, the newer one on top
+  if (!still && matchMedia('(hover:hover)').matches) $$('.cell', sheet).forEach((c, k) => {
+    const all = projects[k].tapes.flatMap(t => t.frames), n = Math.min(7, all.length), pick = Array.from({ length: n }, (_, i) => all[Math.floor((i + .5) * all.length / n)]), pic = $('.pic', c); let timer = 0, at = 0;
+    const show = im => pic.replaceChildren(...[pic.children[0], im && pic.children[pic.children.length - 1] !== pic.children[0] ? pic.children[pic.children.length - 1] : null, im].filter(Boolean));
+    const next = async () => { const im = new Image(); im.alt = ''; im.className = 'cut'; im.src = OP.thumb(pick[at++ % n]); await im.decode().catch(() => {}); if (!timer) return; show(im); timer = setTimeout(next, 620); };
+    c.addEventListener('pointerenter', () => { at = 0; timer = setTimeout(next, 260); }); c.addEventListener('pointerleave', () => { clearTimeout(timer); timer = 0; show(null); });
+  });
   let step = 1, cur = -1, view = W.ok ? 'film' : 'sheet', lastY = scrollY, vel = 0, metrics = {};
   const measure = () => {
-    step = innerHeight * .52; if (W.ok) { const f = W.fit(); metrics = f; root.style.setProperty('--fw', f.fw + 'px'); root.style.setProperty('--fh', f.fw * .75 + 'px'); root.style.setProperty('--reel', innerHeight + (LAST + LEAD + .5) * step + 'px'); }
+    step = innerHeight * .52; if (W.ok) { const f = W.fit(); metrics = f; root.style.setProperty('--fw', f.fw + 'px'); root.style.setProperty('--gy', f.yy + 'px'); root.style.setProperty('--fh', f.fw * .75 + 'px'); root.style.setProperty('--reel', innerHeight + (LAST + LEAD + .5) * step + 'px'); }
   };
   addEventListener('resize', measure); measure();
   const yOf = k => reel.offsetTop + (k + LEAD) * step;
@@ -66,7 +73,7 @@
   $('#to-sheet').onclick = () => setView('sheet'); $('#to-film').onclick = () => setView('film');
 
   /* ---------- the loop ---------- */
-  const bar = $('#bar'); let lt = performance.now(), hideAt = 0;
+  const bar = $('#bar'), hero = $('#top'), word = $('#word'), endInk = $('footer .ink'), quiet = { news: [$('#posts')], end: [$('#endtext .say')], long: [$('#longbox')], say: [$('#say'), $('#more')], gate: [about, $('.gate .controls')] }; let flown = -1; let lt = performance.now(), hideAt = 0;
   const loop = now => {
     requestAnimationFrame(loop); const raw = (now - lt) / 1000; lt = now; const dt = Math.min(raw, 1 / 30);
     const y = scrollY, dy = y - lastY; lastY = y; vel += (dy / Math.max(dt, .008) - vel) * .2; if (Math.abs(vel) < 1) vel = 0;
@@ -79,7 +86,14 @@
         if (home.hidden) W.show = 0;
         else if (view === 'film') { const r = clamp((y - reel.offsetTop) / step - LEAD, -3, LAST + .9); W.target = r < 0 ? r : dwell(r); W.show = OP.smooth((1 - g.top / H) * 1.5 - .3) * OP.smooth((g.bottom / H) * 1.8 - .3); label(clamp(Math.round(W.pos), 0, LAST)); about.classList.toggle('moving', Math.abs(W.pos - Math.round(W.pos)) > .2 || W.pos < -.4); }
         else W.show = turning ? 1 : 0;
-        W.top = turning ? 0 : g.top;
+        W.top = turning ? 0 : g.top; gate.classList.toggle('far', g.top > H * .3);
+        // what the petals are doing: the hello, then you fly through it, and at the very end they come back to say goodbye
+        const D = W.scene, f = home.hidden ? 1 : clamp(y / (H * .92)), bye = home.hidden && news.hidden ? null : endInk.getBoundingClientRect(), end = bye && bye.top < H * .96 && !root.classList.contains('titling');
+        if (end) { D.word = 'theend'; D.x = bye.left + bye.width / 2; D.y = bye.top + bye.height / 2; D.hh = bye.height / 2; D.fly = 0; D.some = 1; D.lamp = .85; }
+        else if (f < 1) { const r = word.getBoundingClientRect(), hh = Math.min(r.height, r.width / 1.8) / 2; D.word = L.word; D.x = r.left + r.width / 2; D.y = r.top + r.height / 2; D.hh = hh; if (L.reading) D.y = H * .80; D.fly = f * f * (1.6 - .6 * f); D.some = L.word === 'loose' ? .25 : 1; D.lamp = L.word === 'loose' ? .35 : (L.reading ? .5 : .85) * (1 - .8 * OP.smooth((f - .45) * 2.2)); }
+        else { D.word = 'loose'; D.fly = 0; D.some = home.hidden ? .05 : view === 'film' ? .07 : .03; D.x = innerWidth / 2; D.y = H / 2; D.lamp = home.hidden ? .22 : .12; }
+        D.hush = home.hidden || root.classList.contains('titling') ? null : end ? quiet.end : f < .6 ? quiet[L.reading ? 'long' : 'say'] : !news.hidden ? quiet.news : view === 'film' && !home.hidden ? quiet.gate : null;
+        if (f !== flown) { flown = f; hero.style.setProperty('--fly', f.toFixed(3)); hero.classList.toggle('gone', f > .5); if (f > .4 && L.reading) L.read(false); }
         W.frame(now, Math.max(dt, .001), raw);
       }
     }
@@ -91,36 +105,36 @@
   OP.hidePage = v => { OP.pageHidden = v; W.paused = v; page.style.visibility = v ? 'hidden' : ''; page.inert = v; root.classList.toggle('locked', v); if (W.ok) $('#world').style.visibility = v ? 'hidden' : ''; };
   const where = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} return OP.byId[h] ? { page: 'project', id: h } : h === 'news' || h === 'plugins' ? { page: h } : { page: 'home', at: h }; };
   const mark = w => $$('#bar nav a').forEach(a => { const on = a.hash === (w.page !== 'home' ? '#' + w.page : w.at === 'projects' ? '#projects' : '#top'); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  const show = w => { news.hidden = w.page !== 'news'; plugins.hidden = w.page !== 'plugins'; home.hidden = w.page !== 'home'; root.classList.toggle('on-plugins', !plugins.hidden); B.show(!plugins.hidden); document.title = w.page !== 'home' ? `${w.page} · obviouslypurple` : 'obviouslypurple, portfolio'; mark(w); measure(); };
+  const show = w => { news.hidden = w.page !== 'news'; plugins.hidden = w.page !== 'plugins'; home.hidden = w.page !== 'home'; root.classList.toggle('on-plugins', !plugins.hidden); root.classList.toggle('on-news', !news.hidden); B.show(!plugins.hidden); document.title = w.page !== 'home' ? `${w.page} · obviouslypurple` : 'obviouslypurple, portfolio'; mark(w); measure(); };
   const jump = (w, how) => { if (w.page !== 'home') return scrollTo(0, 0); if (w.at === 'projects') scrollTo({ top: view === 'film' ? yOf(0) : reel.offsetTop, behavior: how }); else if (w.at === 'top' || w.at === '') scrollTo({ top: 0, behavior: how }); };
   let now_ = { page: 'home' }, keepY = 0, busy = 0;
   const route = async () => {
     const w = where(), was = now_; if (w.page === was.page && w.id === was.id) { if (w.page === 'home') { mark(w); jump(w, still ? 'auto' : 'smooth'); } return; }
     now_ = w; const my = ++busy;
     if (w.page === 'project') {
-      if (was.page !== 'project') { keepY = scrollY; T.back = was.page; } let from = null, pic;
+      if (was.page !== 'project') { keepY = scrollY; T.back = was.page; } let from = null, pic, name;
       if (was.page === 'home') {
         if (view === 'sheet') { pic = $(`.cell[href="#${w.id}"] .pic`); if (pic) { const r = pic.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) from = [r.left, r.top, r.width, r.height]; } }
-        else if (projects[cur]?.id === w.id && Math.abs(W.pos - cur) < .3) { const r = aperture.getBoundingClientRect(); from = [r.left, r.top, r.width, r.height]; }
+        else if (projects[cur]?.id === w.id && Math.abs(W.pos - cur) < .3) { const r = aperture.getBoundingClientRect(); from = [r.left, r.top, r.width, r.height]; name = W.showing(); }
       }
-      document.title = `${OP.byId[w.id].title} · obviouslypurple`; await T.enter(w.id, from, was.page === 'project'); return;
+      document.title = `${OP.byId[w.id].title} · obviouslypurple`; await T.enter(w.id, from, was.page === 'project', name); return;
     }
     if (was.page === 'project') {
       await T.leave(); if (my !== busy) return; show(w); if (T.back === 'home' && w.page === 'home') scrollTo(0, keepY || (w.at === 'projects' ? yOf(0) : 0)); else jump(w, 'auto');
       if (W.ok && view === 'film' && w.page === 'home') { const k = projects.findIndex(p => p.id === was.id); if (k >= 0 && !keepY) scrollTo(0, yOf(k)); }
       lastY = scrollY; $('#aperture').focus({ preventScroll: true }); return T.reveal();
     }
-    if (S.ok) { await tween('iris', 430, v => { S.iris = Math.min(S.iris, 1 - v); }, ease.inOut); if (my !== busy) return; }
-    show(w); jump(w, 'auto'); lastY = scrollY; if (S.ok) { await wait(110); tween('iris', 720, v => { S.iris = v; }, ease.inOut); }
+    if (S.ok) { sound.wind(1.5); if (S.sweep >= 1) S.sweep = 0; const a = S.sweep; await tween('sweep', 620, v => { S.sweep = a + (1 - a) * v * .999; }, ease.linear); if (my !== busy) return; }
+    show(w); jump(w, 'auto'); lastY = scrollY; if (S.ok) { await wait(90); if (my !== busy) return; await tween('sweep', 780, v => { S.sweep = 1 + v; }, ease.linear); if (my === busy) S.sweep = 0; }
   };
   addEventListener('hashchange', route);
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { if (a.hash === location.hash) { e.preventDefault(); jump(where(), still ? 'auto' : 'smooth'); } }));
 
-  /* ---------- first load: the titles and the letter, unless the link points somewhere ---------- */
+  /* ---------- first load: the titles and the hello, unless the link points somewhere ---------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const first = where(); if (/^#(top|projects)?$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); first.at = ''; }
   now_ = first; if (first.page !== 'project') show(first); W.petals = 1; scrollTo(0, 0);
   if (still) { L.lay(); $('#top').classList.add('lit-up'); if (first.page === 'project') T.enter(first.id, null, true); }
-  else if (first.page === 'home') { L.wait(); W.petals = 0; if (S.ok) L.titles(); else { $('#top').classList.add('lit-up'); L.deliver(); } }
+  else if (first.page === 'home') { L.wait(); W.petals = 0; if (S.ok) L.titles(); else { $('#top').classList.add('lit-up'); L.arrive(); } }
   else { L.lay(); $('#top').classList.add('lit-up'); if (first.page === 'project') { T.back = 'home'; OP.hidePage(true); T.enter(first.id, null, true); } }
 })();

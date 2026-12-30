@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>obviouslypurple, portfolio</title>
-<meta name="claude:search" content="Portfolio site of obviouslypurple, a Roblox developer working in art direction, environments, UI and 3D. It looks like a black and white vintage film with purple tinting: break a wax seal to read a self-typing letter, scroll a ribbon of film to browse projects, and open one to watch its galleries in a velvet-curtained theatre.">
-<meta name="description" content="obviouslypurple is a roblox developer working in art direction, environments, ui, 3d and production. break the seal, read the letter, then take a seat.">
+<meta name="claude:search" content="Portfolio site of obviouslypurple, a Roblox developer working in art direction, environments, UI and 3D. It looks like a black and white vintage film with purple tinting: thousands of petals write hello, you fly through them onto a ribbon of film that holds the projects, and each project opens in a velvet-curtained theatre.">
+<meta name="description" content="obviouslypurple is a roblox developer working in art direction, environments, ui, 3d and production. blow the petals about, then take a seat.">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0a090b">
 <meta property="og:type" content="website"><meta property="og:url" content="https://obviouslypurple.com/">
 <meta property="og:title" content="obviouslypurple"><meta property="og:description" content="roblox developer: art direction, environments, ui, 3d and production.">
@@ -30,25 +30,21 @@
   <main id="home">
     <section class="hero" id="top">
       <h1 class="sr">purple, roblox developer: art direction, environments, ui, 3d and production</h1>
-      <div class="bulbs" aria-hidden="true"><i style="--n:4"></i><i style="--n:3"></i><i style="--n:2"></i><i style="--n:1"></i><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i></div>
-      <p class="presents">team op presents</p>
-      <div class="letter" id="letter">
-        <div class="note two" id="note2" inert>
-          <p class="hand">i worked on rocitizens, cooked! (2.1m+ visits) and the voyage, which was shown at rdc. i’ve done brand activations for warner music group too.</p>
-          <p class="hand">mostly i look after how a game looks: environments, lighting, ui, 3d. i also do game design, branding, marketing and live ops, and i’ve led teams.</p>
-          <p class="hand">i’m open to new work, full-time or contract. i’m @obviouslypurple on discord, or find me on <a href="https://x.com/obviouslypurple" target="_blank" rel="noopener">x</a>, <a href="https://www.roblox.com/users/341680229/profile" target="_blank" rel="noopener">roblox</a> or <a href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">linktree</a>.</p>
-          <canvas class="signed" id="signed" width="978" height="480" role="img" aria-label="signed, obviouslypurple"></canvas>
-          <button class="turn hand" data-turn="1">back</button>
+      <div class="open">
+        <div class="bulbs" aria-hidden="true"><i style="--n:4"></i><i style="--n:3"></i><i style="--n:2"></i><i style="--n:1"></i><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i></div>
+        <p class="presents">team op presents</p>
+        <div class="word" id="word"><canvas id="hello" width="498" height="294" role="img" aria-label="hello"></canvas></div>
+        <div class="foot">
+          <p class="say" id="say">i’m purple. i do art direction, ui and 3d for roblox games.</p>
+          <button class="more" id="more" aria-expanded="false" aria-controls="long">read more</button>
         </div>
-        <div class="note one" id="note1">
-          <canvas class="hello" id="hello" width="498" height="294" role="img" aria-label="hello"></canvas>
-          <p class="hand">i’m purple. i do art direction, ui and 3d for roblox games.</p>
-          <p class="hand"><a href="#projects">my projects</a> are just below. if you’re making something, <a href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">say hello</a>.</p>
-          <button class="turn hand" data-turn="2">read more</button>
-        </div>
-        <button class="folded" id="folded" aria-label="open the letter" hidden><span class="half"><b></b><img src="img/t/2026logo@3x.webp" alt=""></span></button>
+        <div class="long" id="long" aria-hidden="true" inert><div id="longbox">
+          <p>i worked on rocitizens, cooked! (2.1m+ visits) and the voyage, which was shown at rdc. i’ve done brand activations for warner music group too.</p>
+          <p>mostly i look after how a game looks: environments, lighting, ui, 3d. i also do game design, branding, marketing and live ops, and i’ve led teams.</p>
+          <p>i’m open to new work, full-time or contract. i’m @obviouslypurple on discord, or find me on <a href="https://x.com/obviouslypurple" target="_blank" rel="noopener">x</a>, <a href="https://www.roblox.com/users/341680229/profile" target="_blank" rel="noopener">roblox</a> or <a href="https://linktr.ee/obviouslypurple" target="_blank" rel="noopener">linktree</a>.</p>
+          <button class="more" id="less">close</button>
+        </div></div>
       </div>
-      <button class="fold" id="fold" aria-expanded="true" aria-controls="letter">close the letter</button>
     </section>
 
     <section class="reel" id="projects">
@@ -76,9 +72,10 @@
 
   <footer>
     <canvas class="ink" data-ink="theend" width="794" height="332" role="img" aria-label="the end"></canvas>
-    <p>discord: @obviouslypurple</p>
-    <div class="socials"></div>
-    <p class="small">© 2026 team op · <button id="open-log" class="link">change logs</button></p>
+    <div class="foot" id="endtext">
+      <p class="say">i’m @obviouslypurple on discord.</p>
+      <div><div class="socials"></div><p class="small">© 2026 team op · <button id="open-log" class="link">change logs</button></p></div>
+    </div>
   </footer>
 </div>
 
@@ -112,9 +109,11 @@
 <ul>
 <li>Redid the whole site in black and white, with a bit of purple.</li>
 <li>The logo draws itself when you open the site. It has a sound now.</li>
-<li>There’s a letter on the front page. It has a second page, and you can fold it up.</li>
-<li>Projects are on a strip of film. “view all” shows all of them.</li>
+<li>The hello on the front page is made of petals. You can blow them around, and “read more” drops them on the floor.</li>
+<li>Scrolling takes you through the petals and into the projects.</li>
+<li>Projects are on a strip of film. Leave one in the middle and its pictures start to play. “view all” shows all of them.</li>
 <li>Projects open in a theatre. The galleries are cassette tapes.</li>
+<li>Petals blow across when you change page.</li>
 <li>Every project has its own link.</li>
 <li>Pictures load a lot faster.</li>
 <li>Click the logo for music. Flowers grow while it plays.</li>
@@ -179,11 +178,13 @@
 <script src="js/music.js"></script>
 <script src="js/garden.js"></script>
 <script src="js/gl.js"></script>
+<script src="js/air.js"></script>
+<script src="js/petals.js"></script>
 <script src="js/world.js"></script>
 <script src="js/stage.js"></script>
 <script src="js/theatre.js"></script>
 <script src="js/bunny.js"></script>
-<script src="js/letter.js"></script>
+<script src="js/intro.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

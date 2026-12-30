@@ -50,7 +50,7 @@
   const pause = $('#pause'); const setPause = v => { paused = v; pause.textContent = v ? 'play' : 'pause'; pause.setAttribute('aria-pressed', v); if (T.live) arm(); }; pause.onclick = () => setPause(!paused);
 
   /* from: the rectangle of the frame that was clicked, if there was one. instant: start behind closed curtains (someone followed a link) */
-  T.enter = async (id, from, instant) => {
+  T.enter = async (id, from, instant, name) => {
     const my = ++run; p = OP.byId[id]; tape = 0; i = 0; left = 0; T.live = false; T.leaving = false; T.open = id; setPause(false); cap.innerHTML = ''; delete cap.dataset.now;
     $('#showing').textContent = p.title; const play = $('#play'); play.hidden = !p.play; if (p.play) play.href = p.play;
     $('#notes-title').textContent = p.title; $('#notes-role').textContent = p.role; $('#notes-body').innerHTML = p.about; $('#card-title').textContent = p.title; $('#card-role').textContent = p.role;
@@ -61,7 +61,7 @@
 
     S.preload(p.tapes[0].frames[0]);
     if (from) { // lift the frame off the film and hold it in front while the curtains close behind it
-      S.rect = from; S.pic = 0; const got = await Promise.race([S.show(p.cover, 'cut'), wait(900)]); if (!live()) return;
+      S.rect = from; S.pic = 0; const got = await Promise.race([S.show(name || p.cover, 'cut'), wait(900)]); if (!live()) return;
       if (got) { S.hold = 1; S.pic = 1; }
       const w = Math.min(innerWidth * .46, innerHeight * .8), to = [innerWidth / 2 - w / 2, innerHeight / 2 - w * 9 / 32, w, w * 9 / 16];
       tween('rect', 1100, v => { S.rect = from.map((a, k) => mix(a, to[k], v)); });

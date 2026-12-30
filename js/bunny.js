@@ -32,7 +32,7 @@
   };
   const land = () => {
     b.vsq = -7.5 - high * .05; b.vsweep -= b.turn * 5; b.vdroop += 9; sound.hop(high > 32);
-    const s = size(b.z); prints.push({ x: b.x, z: b.z, life: 1 });
+    const s = size(b.z), W = OP.world; if (W.ok) for (const k of [-1, 1]) W.stir(b.x * 2 + k * .12, 1 - ground(b.z) / h * 2, k * high * .05, high * .035, .2, .12); prints.push({ x: b.x, z: b.z, life: 1 });
     for (let i = 0; i < 9; i++) fluff.push({ x: sx(b) + (R() - .5) * 26 * s, y: ground(b.z), vx: (R() - .5) * 190, vy: -20 - R() * 70, r: 1 + R() * 2.4, life: 1 });
     if (prints.length > 40) prints.splice(0, 2);
   };
