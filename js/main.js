@@ -29,7 +29,7 @@
   sheet.innerHTML = projects.map((p, k) => `<a class="cell" href="#${p.id}" style="--n:${k}"><span class="pic"><img src="${OP.thumb(p.cover)}" alt="" loading="lazy" decoding="async"></span><b>${p.title}</b><small>${p.role}</small></a>`).join('');
   // resting on a project in the grid flicks through its pictures. two layers take turns, the newer one on top
   if (!still && matchMedia('(hover:hover)').matches) $$('.cell', sheet).forEach((c, k) => {
-    const all = projects[k].tapes.flatMap(t => t.frames), n = Math.min(7, all.length), pick = Array.from({ length: n }, (_, i) => all[Math.floor((i + .5) * all.length / n)]), pic = $('.pic', c); let timer = 0, at = 0;
+    const all = projects[k].tapes.flatMap(t => t.lock ? [] : t.frames), n = Math.min(7, all.length), pick = Array.from({ length: n }, (_, i) => all[Math.floor((i + .5) * all.length / n)]), pic = $('.pic', c); let timer = 0, at = 0;
     const show = im => pic.replaceChildren(...[pic.children[0], im && pic.children[pic.children.length - 1] !== pic.children[0] ? pic.children[pic.children.length - 1] : null, im].filter(Boolean));
     const next = async () => { const im = new Image(); im.alt = ''; im.className = 'cut'; im.src = OP.thumb(pick[at++ % n]); await im.decode().catch(() => {}); if (!timer) return; show(im); timer = setTimeout(next, 620); };
     c.addEventListener('pointerenter', () => { at = 0; timer = setTimeout(next, 260); }); c.addEventListener('pointerleave', () => { clearTimeout(timer); timer = 0; show(null); });

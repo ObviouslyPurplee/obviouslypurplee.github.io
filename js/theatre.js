@@ -37,13 +37,23 @@
     strip.scrollLeft = 0; strip.classList.remove('thread'); void strip.offsetWidth; strip.classList.add('thread');
   };
   const drawShelf = () => {
-    shelf.innerHTML = p.tapes.map((t, k) => `<button class="tape" style="--n:${k};--tilt:${[-1.2, .7, -.5, 1.1, -.8, .5, -1][k % 7]}deg" aria-pressed="${k === tape}"><span class="case"><img src="assets/tape.webp" alt=""><i></i><i></i><b>${t.name}</b><small>${t.frames.length} frames</small></span></button>`).join('');
+    shelf.innerHTML = p.tapes.map((t, k) => `<button class="tape" style="--n:${k};--tilt:${[-1.2, .7, -.5, 1.1, -.8, .5, -1][k % 7]}deg" aria-pressed="${k === tape}"><span class="case"><img src="assets/tape.webp" alt=""><i></i><i></i><b>${t.name}</b><small>${t.lock ? 'locked' : t.frames.length + ' frames'}</small></span></button>`).join('');
   };
   const load = async k => {
-    if (k === tape || !T.live) return; const my = ++run; tape = k; i = 0; clearTimeout(timer); clearTimeout(cueT); lead.classList.remove('run');
+    if (k === tape || !T.live) return; if (p.tapes[k].lock) return ask(k); const my = ++run; tape = k; i = 0; clearTimeout(timer); clearTimeout(cueT); lead.classList.remove('run');
     $$('.tape', shelf).forEach((b, n) => b.setAttribute('aria-pressed', n === k)); sound.swap(); threadStrip();
     if (await setPic('burn') && my === run) arm();
   };
+  /* a locked tape stays on the shelf until someone types its password on the label */
+  const lock = $('#lock'), word = $('#lock-word'), note = $('#lock-note'); let asked = 0;
+  const ask = k => { asked = k; $('#lock-name').textContent = p.tapes[k].name; word.value = ''; note.textContent = 'password'; lock.classList.remove('no', 'yes'); T.pauseFor(true); OP.enlarged = true; sound.swap(); lock.showModal(); word.focus(); };
+  $('#lock-form').onsubmit = async e => {
+    e.preventDefault(); if (!word.value.trim() || lock.classList.contains('busy')) return; const t = p.tapes[asked], my = run; lock.classList.remove('no'); lock.classList.add('busy'); note.textContent = 'trying it';
+    const got = await OP.unlock(t, word.value).catch(() => null); lock.classList.remove('busy'); if (!lock.open || my !== run) return;
+    if (!got) { note.textContent = got === false ? 'not that one' : 'could not load the tape'; void lock.offsetWidth; lock.classList.add('no'); sound.clunk(); word.select(); return; }
+    note.textContent = 'open'; lock.classList.add('yes'); sound.swap(); await wait(still ? 0 : 900); if (my !== run) return; lock.close(); $$('.tape small', shelf)[asked].textContent = `${t.frames.length} frames`; load(asked);
+  };
+  lock.addEventListener('close', () => { T.pauseFor(false); setTimeout(() => { OP.enlarged = false; }); });
   shelf.onclick = e => { const b = e.target.closest('.tape'); if (b) load($$('.tape', shelf).indexOf(b)); };
   strip.onclick = e => { const b = e.target.closest('button'); if (b) go(0, $$('button', strip).indexOf(b)); };
   $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);

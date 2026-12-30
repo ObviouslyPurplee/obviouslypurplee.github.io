@@ -3,10 +3,21 @@
 window.OP = {};
 (() => {
   const run = (prefix, count) => Array.from({ length: count }, (_, i) => prefix + (i + 1));
-  const tape = (name, prefix, count) => ({ name, frames: run(prefix, count) });
+  const tape = (name, prefix, count, lock) => ({ name, frames: run(prefix, count), lock });
 
   OP.full = n => `img/f/${n}.webp`;
   OP.thumb = n => `img/t/${n}.webp`;
+
+  /* pictures on a locked tape come out of an encrypted file (js/bank.js) once someone knows the password */
+  const opened = {}; for (const k of ['full', 'thumb']) { const plain = OP[k]; OP[k] = n => opened[n] || plain(n); }
+  const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  OP.unlock = async (tape, word) => {
+    if (!OP.vault) await new Promise((go, no) => document.head.append(Object.assign(document.createElement('script'), { src: `js/${tape.lock}.js`, onload: go, onerror: no })));
+    const v = OP.vault, C = crypto.subtle, base = await C.importKey('raw', new TextEncoder().encode(word.toLowerCase().replace(/[^a-z0-9]/g, '')), 'PBKDF2', false, ['deriveKey']);
+    const key = await C.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: raw(v.salt), iterations: v.turns }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); let all;
+    try { all = new Uint8Array(await C.decrypt({ name: 'AES-GCM', iv: raw(v.iv) }, key, raw(v.data))); } catch (e) { return false; }
+    const n = new DataView(all.buffer).getUint32(0); let at = 4 + n; for (const [name, size] of JSON.parse(new TextDecoder().decode(all.subarray(4, at)))) { opened[name] = URL.createObjectURL(new Blob([all.subarray(at, at + size)], { type: 'image/webp' })); at += size; } tape.lock = ''; return true;
+  };
 
   OP.projects = [
     {
@@ -22,7 +33,7 @@ window.OP = {};
       about: `<p>Worked as an <strong>environment artist</strong> for <em>RoCitizens</em>, contributing to the game’s overall visual direction and player experience. My role includes 3D environment design, asset creation, update concepts, branding, marketing, and community engagement. I’ve helped shape several major game updates and continue to support the long-term development of the experience.</p>`,
       tapes: [
         tape('spawn revamp', 'RC_SpawnUpd', 17), tape('christmas', 'RC_ChristmasUpd', 16), tape('midcentury', 'RC_McmUpd', 26),
-        tape('summer 2026', 'RC_SummerUpd', 10), tape('easter 2026', 'RC_EasterUpd', 7), tape('lighting 2026', 'RC_LightingUpd', 3), tape('unreleased bank', 'RC_BankUpd', 15)
+        tape('summer 2026', 'RC_SummerUpd', 10), tape('easter 2026', 'RC_EasterUpd', 7), tape('lighting 2026', 'RC_LightingUpd', 3), tape('unreleased bank', 'RC_BankUpd', 15, 'bank')
       ]
     },
     {

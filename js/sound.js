@@ -42,6 +42,7 @@
     curtain(dur = 1) { if (!ok()) return; noise(dur, 420, .5, .16, { to: 900, fade: 1.2, attack: .25 }); for (let i = 0; i < 9; i++) noise(.025, 3800 + Math.random() * 1500, 5, .035, { at: i * dur / 9 + Math.random() * .03 }); },
     click() { if (!ok()) return; noise(.05, 1800, 1.2, .11, { fade: 4 }); },
     hop(big) { if (!ok()) return; tone(big ? 150 : 190, .12, big ? .13 : .07, { to: 70 }); noise(.05, 500, 1, big ? .09 : .045); },
+    clunk() { if (!ok()) return; tone(120, .16, .16, { type: 'triangle', to: 70 }); noise(.05, 500, 1, .22); noise(.04, 420, 1, .18, { at: .11 }); },
     swap() { if (!ok()) return; noise(.05, 900, 1, .22); noise(.035, 2600, 1.5, .12, { at: .05 }); tone(170, .1, .08, { type: 'triangle', at: .22 }); noise(.05, 1100, 1.2, .24, { at: .22 }); },
     tick() { if (ok()) noise(.018, 2400, 2.5, .035, { fade: 4 }); },
     startReel() {
