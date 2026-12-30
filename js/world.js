@@ -177,7 +177,7 @@ try { (() => {
   let flick = 1, tone = [.9, .87, .93], lamp = [.5, .5, 0, 7], hover = 0, lastY = 0, word = '', lx = 0, ly = 0, some = 0, warm = 0, soft = [0, 0, 0, 0, 0]; const A = new Float32Array(9), B9 = new Float32Array(9);
   const rectWorld = r => { const k = 5.2 / focal * 2 / h; return [(r.left + r.width / 2 - w / 2) * k, -(r.top + r.height / 2 - h / 2) * k, r.width * k, r.height * k]; };
   W.frame = (now, dt, raw) => {
-    if (W.paused) return; shots.step(dt, W.pull > .98 && !W.reading && W.show > .5, W.reading ? 1 : 0, W.held);
+    if (W.paused) return; shots.step(dt, W.pull > .98 && W.show > .5);
     const t = now / 1000, F = fit(), as = w / h, D = W.scene; focal = 5.2 * F.fw * 2 / h / 1.6;
     // on the way in the film comes up out of the dark. after that it moves with the page
     const top = W.top || 0, y0 = -(F.yy + (top > 0 ? top * .10 : top) - h / 2) * 2 / h * 5.2 / focal;
@@ -238,7 +238,7 @@ try { (() => {
     }
     // the shot itself sits in that frame until the camera has backed away, and then the project's own picture takes over
     const on = W.show * smooth((pull - .10) / .34);
-    if (on > .002) { gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.ALWAYS); shots.draw({ cam: covered ? [0, 0, focal, as] : cam, rect: [0, yc, 1.6 * big, .9 * big], ox, res: [scene.w, scene.h], t, full: picW * big * dpr, pull, alpha: on, tilt: [lx, ly], shade: smooth((pull - .5) * 2.4), held: W.held }); gl.depthFunc(gl.LESS); }
+    if (on > .002) { gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.ALWAYS); shots.draw({ cam: covered ? [0, 0, focal, as] : cam, rect: [0, yc, 1.6 * big, .9 * big], ox, res: [scene.w, scene.h], t, full: picW * big * dpr, pull, alpha: on, tilt: [lx, ly], shade: smooth((pull - .5) * 2.4) }); gl.depthFunc(gl.LESS); }
 
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     petals.draw({ cam: [cx * .4, cy * .4, 0, W.show], tilt: [-lx * .55, -ly * .40], as, t, fly: D.fly, some: some * W.petals * clamp(.4 + W.quality * .7, .7, 1), big: W.petals > .02 ? W.petals * (1 - W.sheet * .5) : 0, mono: M.k, light: [(lamp[0] * 2 - 1) * as, lamp[1] * 2 - 1, lamp[2]], where: spot, hush: soft, beat: M.beat * M.k });
@@ -260,7 +260,7 @@ try { (() => {
   W.burst = (x, y, k = 1.6) => { petals.boom = [(x / w * 2 - 1) * w / h, 1 - y / h * 2, k]; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; air.splat(x / w * 2 - 1 + Math.cos(a) * .06, 1 - y / h * 2 + Math.sin(a) * .06, Math.cos(a) * k, Math.sin(a) * k, .12, .2); } };
   W.stir = (x, y, vx, vy, r = .3, puff = .1) => air.splat(x, y, vx, vy, r, puff);
   W.petalsNow = petals;
-  W.petals = 0; W.scrollV = 0; W.pull = 0; W.held = false; W.logo = [innerWidth / 2, 60]; W.cell = () => null;
+  W.petals = 0; W.scrollV = 0; W.pull = 0; W.logo = [innerWidth / 2, 60]; W.cell = () => null;
   W.list = frames;
 })(); } catch (e) { // a graphics card that can't manage it gets the plain version
   console.error(e); OP.world.ok = false; document.documentElement.classList.add('no-world'); OP.$('#world')?.remove();
