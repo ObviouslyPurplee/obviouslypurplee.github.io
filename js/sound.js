@@ -36,24 +36,6 @@
       on = v; try { localStorage.setItem('op-sound', v ? 'on' : 'off'); } catch (e) {}
       if (!v) S.stopReel(); else if (S.wantReel) S.startReel();
     },
-    /* true if this browser lets a page make sound before anyone has clicked */
-    async allowed() { if (!ready()) return false; await Promise.race([ctx.resume(), OP.wait(150)]).catch(() => {}); return touched = touched || ctx.state === 'running'; },
-    /* the logo lighting up: glassy glints climb with the pen, over a soft chord that blooms as the last stroke lands.
-       returns a function that fades it out early */
-    shine(secs) {
-      if (!ok()) return () => {};
-      const t0 = ctx.currentTime + .03, sr = ctx.sampleRate, bus = ctx.createGain(), hall = ctx.createConvolver(), wet = ctx.createGain(), n = Math.floor(sr * 2.6), ir = ctx.createBuffer(2, n, sr);
-      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
-      hall.buffer = ir; wet.gain.value = .85; bus.gain.value = 1.6; bus.connect(out); bus.connect(hall).connect(wet).connect(out);
-      const note = (f, at, dur, gain, attack = .004) => { for (const [k, g] of [[1, 1], [2.004, .22], [3.01, .07]]) { const o = ctx.createOscillator(), v = ctx.createGain(), t = t0 + at; o.frequency.value = f * k; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(gain * g, t + attack); v.gain.exponentialRampToValueAtTime(.0001, t + dur / Math.sqrt(k)); o.connect(v).connect(bus); o.start(t); o.stop(t + dur + .05); } };
-      const scale = [554, 659, 740, 831, 988, 1109, 1319, 1480, 1661, 1976, 2217, 2637];
-      for (let i = 0; i < 26; i++) { const p = i / 25, k = Math.min(11, Math.max(0, Math.round(p * 9 + (Math.random() - .4) * 3))); note(scale[k], p * secs * .94 + Math.random() * .04, .55 + Math.random() * .5, .010 + .016 * p * Math.random() + .004); }
-      [138.6, 207.7, 277.2, 415.3, 554.4].forEach((f, i) => note(f, 0, secs + 2.2, .030 - i * .004, secs * .95));
-      [1109, 1319, 1661, 2217].forEach((f, i) => note(f, secs + i * .045, 2.4, .034 - i * .005));
-      const air = ctx.createBufferSource(), ab = ctx.createBuffer(1, Math.floor(sr * (secs + 1)), sr), ad = ab.getChannelData(0); for (let i = 0; i < ad.length; i++) { const p = i / sr / secs; ad[i] = (Math.random() * 2 - 1) * (p < 1 ? p * p : Math.max(0, 1 - (p - 1) * secs)); }
-      const bp = ctx.createBiquadFilter(), ag = ctx.createGain(); bp.type = 'bandpass'; bp.Q.value = .8; bp.frequency.setValueAtTime(2200, t0); bp.frequency.exponentialRampToValueAtTime(8500, t0 + secs); ag.gain.value = .030; air.buffer = ab; air.connect(bp).connect(ag).connect(bus); air.start(t0);
-      return () => { const t = ctx.currentTime; for (const g of [bus.gain, wet.gain]) { g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .45); } };
-    },
     /* a gust: soft noise that swells, sweeps up and dies away */
     wind(secs = 1.5, vol = 1) { if (!ok()) return; noise(secs, 260, .7, .30 * vol, { to: 900, fade: 1.3, attack: .35 }); noise(secs * .8, 1400, .6, .045 * vol, { to: 3800, fade: 1.6, attack: .4, at: secs * .1 }); },
     paper() { if (!ok()) return; for (let i = 0; i < 6; i++) noise(.14, 2500 + Math.random() * 2500, .6, .07, { at: i * .08 }); },

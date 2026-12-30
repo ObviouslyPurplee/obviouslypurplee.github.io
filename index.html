@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>obviouslypurple, portfolio</title>
-<meta name="claude:search" content="Portfolio site of obviouslypurple, a Roblox developer working in art direction, environments, UI and 3D. It looks like a black and white vintage film with purple tinting: thousands of petals write hello, you fly through them onto a ribbon of film that holds the projects, and each project opens in a velvet-curtained theatre.">
-<meta name="description" content="obviouslypurple is a roblox developer working in art direction, environments, ui, 3d and production. blow the petals about, then take a seat.">
+<meta name="claude:search" content="Portfolio site of obviouslypurple, a Roblox developer working in art direction, environments, UI and 3D. It looks like a black and white vintage film with purple tinting: the projects run past on a loop of film, each one opens in a velvet-curtained theatre, and the plugins page has a playable demo of bunny hop, a building plugin for roblox studio.">
+<meta name="description" content="obviouslypurple is a roblox developer working in art direction, environments, ui, 3d and production. take a seat.">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0a090b">
 <meta property="og:type" content="website"><meta property="og:url" content="https://obviouslypurple.com/">
 <meta property="og:title" content="obviouslypurple"><meta property="og:description" content="roblox developer: art direction, environments, ui, 3d and production.">
@@ -33,7 +33,7 @@
       <div class="open">
         <div class="bulbs" aria-hidden="true"><i style="--n:4"></i><i style="--n:3"></i><i style="--n:2"></i><i style="--n:1"></i><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i></div>
         <p class="presents">team op presents</p>
-        <div class="word" id="word"><canvas id="hello" width="498" height="294" role="img" aria-label="hello"></canvas></div>
+        <div id="strip0"></div><span id="tag" aria-hidden="true"></span>
         <div class="foot">
           <p class="say" id="say">i’m purple. i do art direction, ui and 3d for roblox games.</p>
           <button class="more" id="more" aria-expanded="false" aria-controls="long">read more</button>
@@ -60,9 +60,20 @@
   </main>
 
   <main id="plugins" hidden>
-    <h2 class="sr">plugins: coming soon</h2>
-    <canvas class="ink" data-ink="soon" width="873" height="378" aria-hidden="true"></canvas>
-    <button id="bunny" aria-label="make the bunny leap"><canvas id="burrow" aria-hidden="true"></canvas></button>
+    <h2 class="sr">bunny hop, a plugin for roblox studio. coming soon</h2>
+    <canvas id="lot" tabindex="0" aria-label="a small building lot. click to place points, drag to look around, scroll to zoom"></canvas>
+    <div id="dots"></div>
+    <canvas class="ink" data-ink="soon" width="873" height="378" role="img" aria-label="coming soon"></canvas>
+    <section id="hop" aria-label="bunny hop panel"><div class="hop-body">
+      <div class="bar2"><img src="assets/bunny-hop.webp" alt="bunny hop" width="1127" height="312"><small>(plugin)</small><button data-a="settings" aria-label="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><button data-a="tuck" aria-label="put away"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M20 12H9M13.5 7.5L9 12l4.5 4.5"/></svg></button></div>
+      <div class="row2"><span class="perch"></span><div class="tabs"></div></div>
+      <div class="body"></div>
+    </div></section>
+    <button id="peek" aria-label="bring the panel back"><img src="assets/icon-bunny.webp" alt=""></button>
+    <p id="chip"></p>
+    <div class="tools"><button class="btn" id="hop-watch">watch it build</button><button class="btn" id="hop-undo">undo</button><button class="btn" id="hop-clear">clear</button></div>
+    <span id="hand" aria-hidden="true"></span>
+    <img class="lot-still" src="assets/bunny-hop-demo.webp" alt="a garden made with bunny hop: an arch, a path, stairs up a hill, a fence and strings of lights" loading="lazy">
   </main>
 
   <main id="news" hidden>
@@ -99,8 +110,6 @@
   <div id="notes" data-open="false"><article><button class="btn" id="notes-close">close</button><h3 id="notes-title"></h3><p id="notes-role"></p><div id="notes-body"></div></article></div>
 </section>
 
-<div id="titles" aria-hidden="true" hidden><p id="spark" hidden><i></i>click to light it up</p><canvas id="titles-ink"></canvas><canvas id="titles-sparks"></canvas></div>
-
 <dialog id="big" aria-label="enlarged picture"><img alt=""><div class="controls"><button class="btn arrow" data-step="-1" aria-label="previous picture">‹</button><span></span><button class="btn arrow" data-step="1" aria-label="next picture">›</button><button class="btn" data-close>close</button></div></dialog>
 <dialog id="log" aria-labelledby="log-h"><header><h3 id="log-h">change logs</h3><button class="btn" data-close>close</button></header>
 <div class="log">
@@ -108,16 +117,15 @@
 <h4>new site</h4>
 <ul>
 <li>Redid the whole site in black and white, with a bit of purple.</li>
-<li>The logo draws itself when you open the site. It has a sound now.</li>
-<li>The hello on the front page is made of petals. You can blow them around, and “read more” drops them on the floor.</li>
-<li>Scrolling takes you through the petals and into the projects.</li>
-<li>Projects are on a strip of film. Leave one in the middle and its pictures start to play. “view all” shows all of them.</li>
+<li>The site opens on a loop of film with every project on it. Click one to go in.</li>
+<li>“read more” drops the petals on the floor and shows the longer version.</li>
+<li>Scroll and the film straightens out. Leave a project in the middle and its pictures start to play. “view all” shows all of them.</li>
 <li>Projects open in a theatre. The galleries are cassette tapes.</li>
 <li>Petals blow across when you change page.</li>
 <li>Every project has its own link.</li>
 <li>Pictures load a lot faster.</li>
 <li>Click the logo for music. Flowers grow while it plays.</li>
-<li>Added a plugins page. Nothing on it yet except a bunny.</li>
+<li>Added a plugins page with a Bunny Hop demo. Build arches, stairs, fences, paths, roads, lights and land.</li>
 </ul>
 </div>
 <div class="log">
@@ -184,6 +192,8 @@
 <script src="js/stage.js"></script>
 <script src="js/theatre.js"></script>
 <script src="js/bunny.js"></script>
+<script src="js/lot.js"></script>
+<script src="js/hop.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/main.js"></script>
 </body>

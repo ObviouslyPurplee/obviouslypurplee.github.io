@@ -1,6 +1,6 @@
 /* ties it together: header, routing, page changes, the projects section, and the one animation loop */
 (() => {
-  const { $, $$, wait, tween, ease, clamp, sound, still, stage: S, world: W, music: M, bunny: B, theatre: T, intro: L, projects } = OP;
+  const { $, $$, wait, tween, ease, clamp, sound, still, stage: S, world: W, music: M, hop: B, theatre: T, intro: L, projects } = OP;
   const root = document.documentElement, page = $('#page'), home = $('#home'), news = $('#news'), plugins = $('#plugins');
 
   /* ---------- small furniture ---------- */
@@ -72,28 +72,37 @@
   };
   $('#to-sheet').onclick = () => setView('sheet'); $('#to-film').onclick = () => setView('film');
 
+  /* ---------- the opening: every project on one loop of film. rest on a picture to slow it down, click it to go in ---------- */
+  const mouse = { x: -1, y: -1, hit: null, from: null }, open = $('.open');
+  open.addEventListener('pointermove', e => { mouse.x = e.pointerType === 'mouse' && !e.target.closest('.foot,.long') ? e.clientX : -1; mouse.y = e.clientY; }); open.addEventListener('pointerleave', () => { mouse.x = -1; });
+  open.addEventListener('click', e => { if (!W.ok || L.reading || e.target.closest('a,button')) return; const hit = W.under(e.clientX, e.clientY); if (hit) { mouse.from = [hit.rect, hit.p.cover]; location.hash = hit.p.id; } else { sound.wind(.9, .6); W.burst(e.clientX, e.clientY, 2.2); } });
+
   /* ---------- the loop ---------- */
-  const bar = $('#bar'), hero = $('#top'), word = $('#word'), endInk = $('footer .ink'), quiet = { news: [$('#posts')], end: [$('#endtext .say')], long: [$('#longbox')], say: [$('#say'), $('#more')], gate: [about, $('.gate .controls')] }; let flown = -1; let lt = performance.now(), hideAt = 0;
+  const bar = $('#bar'), hero = $('#top'), tag = $('#tag'), endInk = $('footer .ink'), quiet = { news: [$('#posts')], end: [$('#endtext .say')], long: [$('#longbox')], say: [$('#say'), $('#more')], gate: [about, $('.gate .controls')] }; let flown = -1; let lt = performance.now(), hideAt = 0;
   const loop = now => {
     requestAnimationFrame(loop); const raw = (now - lt) / 1000; lt = now; const dt = Math.min(raw, 1 / 30);
     const y = scrollY, dy = y - lastY; lastY = y; vel += (dy / Math.max(dt, .008) - vel) * .2; if (Math.abs(vel) < 1) vel = 0;
     M.step(dt);
     if (!OP.pageHidden) {
-      B.frame(now, dt); OP.garden.low = home.hidden ? 0 : OP.smooth((1 - gate.getBoundingClientRect().top / innerHeight) * 1.6); OP.garden.frame(now, dt);
+      OP.garden.low = home.hidden ? 0 : OP.smooth((1 - gate.getBoundingClientRect().top / innerHeight) * 1.6); OP.garden.frame(now, dt);
       if (Math.abs(dy) > 2) { hideAt += dy; if (dy > 0 && hideAt < 0 || dy < 0 && hideAt > 0) hideAt = dy; } const away = y > 120 && hideAt > 30; bar.classList.toggle('away', away); gate.classList.toggle('under-bar', !away && view === 'film');
-      if (W.ok) {
+      if (W.ok && !(B.on && B.L)) {
         W.scrollV = clamp(vel, -4000, 4000); const g = gate.getBoundingClientRect(), H = innerHeight;
+        // how far the film is from being threaded through the gate, and how firmly the scroll has hold of it
+        W.wild = home.hidden || turning ? 0 : view === 'film' ? 1 - OP.smooth(y / H / 1.7) : 1; W.hold = view === 'film' || turning ? OP.smooth(y / H * 3) : 0; W.dim = L.reading ? 1 : 0; if (view === 'sheet' && !turning) W.sheet = y < H * 1.2 ? 0 : 1;
         if (home.hidden) W.show = 0;
-        else if (view === 'film') { const r = clamp((y - reel.offsetTop) / step - LEAD, -3, LAST + .9); W.target = r < 0 ? r : dwell(r); W.show = OP.smooth((1 - g.top / H) * 1.5 - .3) * OP.smooth((g.bottom / H) * 1.8 - .3); label(clamp(Math.round(W.pos), 0, LAST)); about.classList.toggle('moving', Math.abs(W.pos - Math.round(W.pos)) > .2 || W.pos < -.4); }
-        else W.show = turning ? 1 : 0;
+        else if (view === 'film') { const r = clamp((y - reel.offsetTop) / step - LEAD, -3, LAST + .9); W.target = r < 0 ? r : dwell(r); W.show = OP.smooth((g.bottom / H) * 1.8 - .3); label(clamp(Math.round(W.pos), 0, LAST)); about.classList.toggle('moving', Math.abs(W.pos - Math.round(W.pos)) > .2 || W.pos < -.4); }
+        else W.show = turning ? 1 : OP.smooth(1.5 - y / H * 1.6);
         W.top = turning ? 0 : g.top; gate.classList.toggle('far', g.top > H * .3);
-        // what the petals are doing: the hello, then you fly through it, and at the very end they come back to say goodbye
-        const D = W.scene, f = home.hidden ? 1 : clamp(y / (H * .92)), bye = home.hidden && news.hidden ? null : endInk.getBoundingClientRect(), end = bye && bye.top < H * .96 && !root.classList.contains('titling');
+        // what the petals are doing: loose on the wind up front, swept past as you scroll, and at the very end they come back to say goodbye
+        const D = W.scene, f = home.hidden ? 1 : clamp(y / (H * .92)), bye = home.hidden && news.hidden ? null : endInk.getBoundingClientRect(), end = bye && bye.top < H * .96;
         if (end) { D.word = 'theend'; D.x = bye.left + bye.width / 2; D.y = bye.top + bye.height / 2; D.hh = bye.height / 2; D.fly = 0; D.some = 1; D.lamp = .85; }
-        else if (f < 1) { const r = word.getBoundingClientRect(), hh = Math.min(r.height, r.width / 1.8) / 2; D.word = L.word; D.x = r.left + r.width / 2; D.y = r.top + r.height / 2; D.hh = hh; if (L.reading) D.y = H * .80; D.fly = f * f * (1.6 - .6 * f); D.some = L.word === 'loose' ? .25 : 1; D.lamp = L.word === 'loose' ? .35 : (L.reading ? .5 : .85) * (1 - .8 * OP.smooth((f - .45) * 2.2)); }
+        else if (f < 1) { D.word = L.word; D.x = innerWidth / 2; D.y = H * (L.reading ? .8 : .40); D.hh = H * .3; D.fly = f * .35; D.some = L.reading ? 1 : .12; D.lamp = (L.reading ? .5 : 1.05) * (1 - .8 * OP.smooth((f - .3) * 1.6)); }
         else { D.word = 'loose'; D.fly = 0; D.some = home.hidden ? .05 : view === 'film' ? .07 : .03; D.x = innerWidth / 2; D.y = H / 2; D.lamp = home.hidden ? .22 : .12; }
-        D.hush = home.hidden || root.classList.contains('titling') ? null : end ? quiet.end : f < .6 ? quiet[L.reading ? 'long' : 'say'] : !news.hidden ? quiet.news : view === 'film' && !home.hidden ? quiet.gate : null;
-        if (f !== flown) { flown = f; hero.style.setProperty('--fly', f.toFixed(3)); hero.classList.toggle('gone', f > .5); if (f > .4 && L.reading) L.read(false); }
+        D.hush = end ? quiet.end : f < .6 ? quiet[L.reading ? 'long' : 'say'] : !news.hidden ? quiet.news : view === 'film' && !home.hidden ? quiet.gate : null;
+        if (f !== flown) { flown = f; hero.style.setProperty('--fly', f.toFixed(3)); hero.classList.toggle('gone', f > .5); if (f > .3 && L.reading) L.read(false); }
+        const hit = mouse.x >= 0 && f < .12 && !L.reading && !home.hidden && !root.classList.contains('opening') ? W.under(mouse.x, mouse.y) : null; W.loop.over = hit ? hit.j : null; W.loop.slow = !!hit;
+        if ((hit && hit.p) !== mouse.hit) { mouse.hit = hit && hit.p; tag.classList.toggle('on', !!hit); open.style.cursor = hit ? 'pointer' : ''; if (hit) { tag.textContent = hit.p.title; sound.tick(); } } if (hit) tag.style.transform = `translate(${mouse.x}px,${mouse.y}px)`;
         W.frame(now, Math.max(dt, .001), raw);
       }
     }
@@ -113,7 +122,8 @@
     now_ = w; const my = ++busy;
     if (w.page === 'project') {
       if (was.page !== 'project') { keepY = scrollY; T.back = was.page; } let from = null, pic, name;
-      if (was.page === 'home') {
+      if (mouse.from) { [from, name] = mouse.from; mouse.from = null; }
+      else if (was.page === 'home') {
         if (view === 'sheet') { pic = $(`.cell[href="#${w.id}"] .pic`); if (pic) { const r = pic.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) from = [r.left, r.top, r.width, r.height]; } }
         else if (projects[cur]?.id === w.id && Math.abs(W.pos - cur) < .3) { const r = aperture.getBoundingClientRect(); from = [r.left, r.top, r.width, r.height]; name = W.showing(); }
       }
@@ -130,11 +140,11 @@
   addEventListener('hashchange', route);
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { if (a.hash === location.hash) { e.preventDefault(); jump(where(), still ? 'auto' : 'smooth'); } }));
 
-  /* ---------- first load: the titles and the hello, unless the link points somewhere ---------- */
+  /* ---------- first load: straight in, with the film already running, unless the link points somewhere ---------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const first = where(); if (/^#(top|projects)?$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); first.at = ''; }
-  now_ = first; if (first.page !== 'project') show(first); W.petals = 1; scrollTo(0, 0);
-  if (still) { L.lay(); $('#top').classList.add('lit-up'); if (first.page === 'project') T.enter(first.id, null, true); }
-  else if (first.page === 'home') { L.wait(); W.petals = 0; if (S.ok) L.titles(); else { $('#top').classList.add('lit-up'); L.arrive(); } }
-  else { L.lay(); $('#top').classList.add('lit-up'); if (first.page === 'project') { T.back = 'home'; OP.hidePage(true); T.enter(first.id, null, true); } }
+  now_ = first; if (first.page !== 'project') show(first); W.petals = 1; hero.classList.add('lit-up'); scrollTo(0, 0);
+  if (still) { if (first.page === 'project') T.enter(first.id, null, true); }
+  else if (first.page === 'home') L.start();
+  else if (first.page === 'project') { T.back = 'home'; OP.hidePage(true); T.enter(first.id, null, true); }
 })();
