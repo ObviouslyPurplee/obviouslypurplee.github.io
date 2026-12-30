@@ -65,13 +65,16 @@ OP.Lot = canvas => {
       else{float x=abs(u.x),lanes=vE.z;alb=.075+.035*n3+.02*n2;gl=.20;float lw=hw*2./lanes,q=u.x+hw,near=abs(mod(q+lw*.5,lw)-lw*.5);float dash=step(fract(u.y/5.),.55)*step(lw*.5,q)*step(q,hw*2.-lw*.5);float ed=smoothstep(.14,.09,abs(x-hw+.55));alb=mix(alb,.80-.25*n3,max(dash*smoothstep(.17,.11,near),ed));}
       if(!top)alb*=.8;vec3 c=light(vW,n,vec3(alb),gl,shade(vW,n));if(vU.w>.5)c=mix(c,vec3(.655,.482,1.),.16+.08*sin(uT*3.+u.y*.6))+vec3(.655,.482,1.)*.8*smoothstep(.22,.0,hw-abs(u.x));o=vec4(fog(c,vW),1.);}`);
   /* the ground itself. where grass has been painted on it, it is soil and moss */
-  const ground = G.program(`layout(location=0) in vec2 aP;${VP}${LAND}out vec3 vW,vN;out vec2 vK;
-    void main(){vec4 a=at(ivec2(aP));vec2 xz=aP/${(CELLS / HALF / 2).toFixed(1)}-${HALF}.;float e=${(HALF * 2 / CELLS).toFixed(2)};vN=normalize(vec3(at(ivec2(aP)-ivec2(1,0)).x-at(ivec2(aP)+ivec2(1,0)).x,2.*e,at(ivec2(aP)-ivec2(0,1)).x-at(ivec2(aP)+ivec2(0,1)).x));vK=a.yz;vW=vec3(xz.x,a.x,xz.y);gl_Position=uVP*vec4(vW,1.);}`,
-    `in vec3 vW,vN;in vec2 vK;${LIT}uniform vec4 uCur;out vec4 o;
+  const ground = G.program(`layout(location=0) in vec2 aP;${VP}${LAND}out vec3 vW,vN,vK;
+    void main(){vec4 a=at(ivec2(aP));vec2 xz=aP/${(CELLS / HALF / 2).toFixed(1)}-${HALF}.;float e=${(HALF * 2 / CELLS).toFixed(2)};vN=normalize(vec3(at(ivec2(aP)-ivec2(1,0)).x-at(ivec2(aP)+ivec2(1,0)).x,2.*e,at(ivec2(aP)-ivec2(0,1)).x-at(ivec2(aP)+ivec2(0,1)).x));vK=a.yzw;vW=vec3(xz.x,a.x,xz.y);gl_Position=uVP*vec4(vW,1.);}`,
+    `in vec3 vW,vN,vK;/* y: grass or rock, z: being drawn, w: snow or sand */${LIT}uniform vec4 uCur;out vec4 o;
     void main(){vec3 n=normalize(vN);float n1=texture(uNz,vW.xz*.013).r,n2=texture(uNz,vW.xz*.09).g,n3=texture(uNz,vW.xz*.6).b;
       vec2 g=abs(fract(vW.xz/4.+.5)-.5)*4.,w=fwidth(vW.xz);vec2 l=1.-smoothstep(w*.6,w*1.6,g);float grid=max(l.x,l.y)*exp(-length(vW.xz)*.018);vec2 s=(fract(vW.xz)-.5);float stud=length(s),pix=max(w.x,w.y);
-      float alb=.105+.055*n1+.03*n2,ring=smoothstep(.33,.29,stud)*exp(-pix*9.);alb*=1.+ring*.35;alb+=grid*.10;vec2 sd=ring>.0&&stud>.22?normalize(s)*.5*exp(-pix*9.):vec2(0.);vec3 nn=normalize(n+vec3(sd.x,0.,sd.y)*step(vK.x,.02));
-      float gr=smoothstep(.02,.5,vK.x);alb=mix(alb,.045+.07*n2+.05*n3,gr);vec3 c=light(vW,nn,vec3(alb),mix(.30,.04,gr),shade(vW,n));
+      float alb=.105+.055*n1+.03*n2,ring=smoothstep(.33,.29,stud)*exp(-pix*9.);alb*=1.+ring*.35;alb+=grid*.10;vec2 sd=ring>.0&&stud>.22?normalize(s)*.5*exp(-pix*9.):vec2(0.);vec3 nn=normalize(n+vec3(sd.x,0.,sd.y)*step(max(abs(vK.x),abs(vK.z)),.02));
+      float gr=smoothstep(.02,.5,vK.x),rk=smoothstep(.02,.5,-vK.x),sa=smoothstep(.02,.6,-vK.z),sn=smoothstep(.02,.6,vK.z);alb=mix(alb,.045+.07*n2+.05*n3,gr);
+      float cr=smoothstep(.0,.06,abs(texture(uNz,vW.xz*.034).g-.5)),rip=vW.x*2.4+vW.z*.9+n1*16.+n2*3.;alb=mix(alb,(.12+.18*n2+.03*n3)*mix(.45,1.,cr),rk);alb=mix(alb,.36+.07*n3+.05*n1+.035*sin(rip),sa);alb=mix(alb,.80+.06*n1,sn);
+      vec2 rough=texture(uNz,vW.xz*.055).rg-.5,fine=texture(uNz,vW.xz*.021).rg-.5;nn=normalize(nn+vec3(rough.x*.6+fine.x,0.,rough.y*.6+fine.y)*1.3*rk+vec3(.93,0.,.35)*cos(rip)*.10*sa+vec3(rough.x,0.,rough.y)*.35*sn);
+      vec3 c=light(vW,nn,vec3(alb),mix(.30,.04,max(max(gr,rk),max(sa,sn*.4))),shade(vW,n));c+=sn*vec3(.9)*step(.93,texture(uNz,vW.xz*1.7).b)*.25;
       c+=vec3(.655,.482,1.)*vK.y*(.12+.30*step(fract((vW.x+vW.z)*.5-uT*.4),.12));
       if(uCur.w>0.){float d=length(vW.xz-uCur.xz);c+=vec3(.655,.482,1.)*uCur.w*(smoothstep(.12,.0,abs(d-1.1))*.8+exp(-d*d*.35)*.22);}
       o=vec4(fog(c,vW),1.);}`);
@@ -136,24 +139,33 @@ OP.Lot = canvas => {
   const quad = vao([[buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])), 2, [0, 2, 0]]]), nz = G.noise();
 
   /* ---------- the ground: a sheet of heights. land that has been painted lifts it, land that is removed lets it drop ---------- */
-  const NV = CELLS + 1, now = new Float32Array(NV * NV * 4), want = new Float32Array(NV * NV * 3); let moving = false;
+  const NV = CELLS + 1, now = new Float32Array(NV * NV * 4), want = new Float32Array(NV * NV * 4); let moving = false;
   const landTex = { t: gl.createTexture() }; gl.bindTexture(gl.TEXTURE_2D, landTex.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NV, NV, 0, gl.RGBA, gl.FLOAT, now); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   const inside = (pts, x, z) => { let c = false, d = 1e9; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; const ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1)); d = Math.min(d, Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t)); } return c ? d : -d; };
   L.inside = inside;
   const paint = (op, ghost) => {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of op.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const S = CELLS / HALF / 2, pad = Math.max(0, -op.inset) + 1, g = (v, f) => clamp(Math[f]((v + HALF) * S), 0, CELLS);
     for (let j = g(z0 - pad, 'floor'); j <= g(z1 + pad, 'ceil'); j++) for (let i = g(x0 - pad, 'floor'); i <= g(x1 + pad, 'ceil'); i++) {
-      const x = i / S - HALF, z = j / S - HALF, d = inside(op.pts, x, z) - op.inset; if (d <= 0) continue; const o = (j * NV + i) * 3, k = smooth(d / op.soft), edge = smooth(d / 1.2);
-      if (op.remove) { want[o] *= 1 - smooth(d / 2.5); want[o + 1] *= 1 - edge; } else { want[o] = Math.max(want[o], op.h * k * (1 + .10 * Math.sin(x * .33 + z * .21) + .07 * Math.sin(z * .47 - x * .13))); if (op.grass) want[o + 1] = Math.max(want[o + 1], edge); } if (ghost) want[o + 2] = edge;
+      const x = i / S - HALF, z = j / S - HALF, d = inside(op.pts, x, z) - op.inset; if (d <= 0) continue; const o = (j * NV + i) * 4, k = smooth(d / op.soft), edge = smooth(d / 1.2);
+      if (op.remove) { if (!op.surface) want[o] -= op.depth * k * (1 + .06 * Math.sin(x * .41 + z * .27)); want[o + 1] *= 1 - edge; want[o + 3] *= 1 - edge; } else { if (!op.surface) want[o] = Math.max(want[o], op.h * k * (1 + .10 * Math.sin(x * .33 + z * .21) + .07 * Math.sin(z * .47 - x * .13))); want[o + 1] = mix(want[o + 1], op.kind[0], edge); want[o + 3] = mix(want[o + 3], op.kind[1], edge); } if (ghost) want[o + 2] = edge;
     }
   };
-  L.height = (x, z) => { const S = CELLS / HALF / 2, gx = clamp((x + HALF) * S, 0, CELLS - .001), gz = clamp((z + HALF) * S, 0, CELLS - .001), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => want[(b * NV + a) * 3]; return mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v); };
-  const settle = dt => { if (!moving) return; let most = 0; const k = dt > 1 ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < NV * NV; i++) for (let c = 0; c < 3; c++) { const d = want[i * 3 + c] - now[i * 4 + c]; if (d) { now[i * 4 + c] += d * k; most = Math.max(most, Math.abs(d)); } } if (most < .002) moving = false; gl.bindTexture(gl.TEXTURE_2D, landTex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NV, NV, gl.RGBA, gl.FLOAT, now); };
+  L.height = (x, z) => { const S = CELLS / HALF / 2, gx = clamp((x + HALF) * S, 0, CELLS - .001), gz = clamp((z + HALF) * S, 0, CELLS - .001), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => want[(b * NV + a) * 4]; return mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v); };
+  const settle = dt => { if (!moving) return; let most = 0; const k = dt > 1 ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < NV * NV * 4; i++) { const d = want[i] - now[i]; if (d) { now[i] += d * k; most = Math.max(most, Math.abs(d)); } } if (most < .002) moving = false; gl.bindTexture(gl.TEXTURE_2D, landTex.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NV, NV, gl.RGBA, gl.FLOAT, now); };
 
   /* ---------- light from the bulbs, spread over the ground from above ---------- */
-  const glowTex = G.target(256, 256), gc = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), gx = gc.getContext('2d'); let bulbs = [], flicker = -1;
-  const shine = () => { gx.globalCompositeOperation = 'source-over'; gx.fillStyle = '#000'; gx.fillRect(0, 0, 256, 256); gx.globalCompositeOperation = 'lighter'; const S = 256 / HALF / 2;
-    for (const b of bulbs) { const k = smooth((L.t - b.born) / .4) * (1 - smooth((L.t - b.die) / .3)); if (k <= 0) continue; const r = b.range * S, x = (b.p[0] + HALF) * S, y = (b.p[2] + HALF) * S, g = gx.createRadialGradient(x, y, 0, x, y, r), a = b.power * k; for (let i = 0; i <= 6; i++) { const u = i / 6, f = (1 - u) ** 2 / (1 + u * u * 5) * a; g.addColorStop(u, `rgb(${b.c.map(v => Math.round(Math.sqrt(clamp(v * f)) * 118)).join()})`); } gx.fillStyle = g; gx.fillRect(x - r, y - r, r * 2, r * 2); }
+  const GS = small ? 256 : 512, glowTex = G.target(GS, GS), gc = Object.assign(document.createElement('canvas'), { width: GS, height: GS }), gx = gc.getContext('2d'); let bulbs = [], flicker = -1;
+  /* a bulb that casts shadows gets its own patch of light, with the shape of everything near it cut out */
+  const hull = P => { P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = L => { const o = []; for (const p of L) { while (o.length > 1) { const a = o[o.length - 2], b = o[o.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; o.pop(); } o.push(p); } o.pop(); return o; }; return [...half(P), ...half([...P].reverse())]; };
+  const cast = b => {
+    const S = GS / HALF / 2, r = b.range, n = Math.max(8, Math.ceil(r * S * 2)), c = Object.assign(document.createElement('canvas'), { width: n, height: n }), g = c.getContext('2d'), k = n / r / 2, G0 = L.height(b.p[0], b.p[2]), H = b.p[1] - G0, q = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    for (let i = 0; i <= 6; i++) { const u = i / 6, f = (1 - u) ** 2 / (1 + u * u * 5) * b.power; q.addColorStop(u, `rgb(${b.c.map(v => Math.round(Math.sqrt(clamp(v * f)) * 118)).join()})`); } g.fillStyle = q; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,.42)';
+    const close = L.solids.map(s => [Math.hypot(s.p[0] - b.p[0], s.p[2] - b.p[2]) - Math.max(s.s[0], s.s[2]) / 2, s]).filter(s => s[0] < r).sort((a, b) => a[0] - b[0]).slice(0, 26);
+    for (const [, s] of close) for (const grow of [1, 1.12]) { const P = []; for (let i = 0; i < 8; i++) { const v = [i & 1 ? .5 : -.5, i & 2 ? .5 : -.5, i & 4 ? .5 : -.5].map((e, j) => e * s.s[j] * grow), w = add(s.p, s.q ? spin(v, s.q) : v), y = Math.max(0, w[1] - G0), z = y > H - .25 ? 9 : Math.min(9, H / (H - y)); if (s.p[1] - s.s[1] / 2 - G0 > H) break; P.push([n / 2 + (w[0] - b.p[0]) * z * k, n / 2 + (w[2] - b.p[2]) * z * k]); } if (P.length < 8) break; const o = hull(P); g.beginPath(); o.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill(); }
+    return c;
+  };
+  const shine = () => { gx.globalCompositeOperation = 'source-over'; gx.fillStyle = '#000'; gx.fillRect(0, 0, GS, GS); gx.globalCompositeOperation = 'lighter'; const S = GS / HALF / 2;
+    for (const b of bulbs) { const k = smooth((L.t - b.born) / .4) * (1 - smooth((L.t - b.die) / .3)); if (k <= 0) continue; const r = b.range * S, x = (b.p[0] + HALF) * S, y = (b.p[2] + HALF) * S; if (b.tile) { gx.globalAlpha = Math.sqrt(k); gx.drawImage(b.tile, x - r, y - r, r * 2, r * 2); gx.globalAlpha = 1; continue; } const g = gx.createRadialGradient(x, y, 0, x, y, r), a = b.power * k; for (let i = 0; i <= 6; i++) { const u = i / 6, f = (1 - u) ** 2 / (1 + u * u * 5) * a; g.addColorStop(u, `rgb(${b.c.map(v => Math.round(Math.sqrt(clamp(v * f)) * 118)).join()})`); } gx.fillStyle = g; gx.fillRect(x - r, y - r, r * 2, r * 2); }
     gl.bindTexture(gl.TEXTURE_2D, glowTex.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gc); };
 
   /* ---------- everything that has been built, plus the one being drawn, packed for the graphics card ---------- */
@@ -170,7 +182,7 @@ OP.Lot = canvas => {
       for (const b of it.bulbs || []) bulbs.push({ ...b, born: it.born < 0 ? -9 : it.born + span * b.at + .15, die: it.die });
       for (const s of it.strips || []) for (const v of s.verts) S.push(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], s.hw, it.ghost ? 1 : 0, it.born < 0 ? -1 : it.born + v[8] * span * 1.4, it.die, s.kind, s.lanes || 2);
     }
-    const put = (b, d, how = gl.DYNAMIC_DRAW) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), how); }; put(inst, A.slice(0, MAXP * 16)); boxes.n = Math.min(MAXP, A.length / 16); put(binst, B); balls.n = B.length / 16; put(stripBuf, S); strips.n = S.length / 14; flicker = L.t + 2.2; shine();
+    const put = (b, d, how = gl.DYNAMIC_DRAW) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), how); }; put(inst, A.slice(0, MAXP * 16)); boxes.n = Math.min(MAXP, A.length / 16); put(binst, B); balls.n = B.length / 16; put(stripBuf, S); strips.n = S.length / 14; { let n = 0; for (const b of bulbs) if (b.shadow && n++ < 48) b.tile = cast(b); } flicker = L.t + 2.2; shine();
     if (plants) sow();
   };
   /* grass and daisies grow on painted land, and stay off the paths */
