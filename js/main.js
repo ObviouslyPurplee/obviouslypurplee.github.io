@@ -80,7 +80,7 @@
   }
 
   /* ---------- the loop ---------- */
-  const bar = $('#bar'), hero = $('#top'), foot = $('footer'), quiet = { news: [$('#news-now'), $('#posts')], end: [$('#endtext')], say: [$('#cap'), $('#more')], gate: [about, $('.gate .controls')] }; let flown = -1; let lt = performance.now(), hideAt = 0;
+  const bar = $('#bar'), hero = $('#top'), foot = $('footer'), quiet = { news: [$('#feed')], end: [$('#endtext')], say: [$('#cap'), $('#more')], gate: [about, $('.gate .controls')] }; let flown = -1; let lt = performance.now(), hideAt = 0;
   let meWas = 0;
   const loop = now => {
     requestAnimationFrame(loop); const raw = (now - lt) / 1000; lt = now; const dt = Math.min(raw, 1 / 30);
@@ -98,9 +98,9 @@
         else W.show = turning ? 1 : OP.smooth(1.5 - y / H * 1.6);
         W.top = turning ? 0 : g.top; gate.classList.toggle('far', view === 'film' ? W.pull > .03 : g.top > H * .3);
         // what the petals are doing: loose on the wind up front, swept past as you scroll
-        const D = W.scene, f = home.hidden ? 1 : clamp(y / (H * .92)), ft = home.hidden ? 9 : foot.getBoundingClientRect().top / H, end = ft < .6, on = home.hidden ? news.hidden ? 0 : 1 - OP.smooth((y / H - .12) / .8) : OP.smooth((.76 - ft) / .66);
+        const D = W.scene, f = home.hidden ? 1 : clamp(y / (H * .92)), side = innerWidth >= 1100, ft = home.hidden ? 9 : foot.getBoundingClientRect().top / H, end = ft < .6, on = home.hidden ? news.hidden ? 0 : side ? 1 : 1 - .72 * OP.smooth((y / H - .06) / .4) : OP.smooth((.76 - ft) / .66);
         // the last shot of the film, and the one behind the news
-        if (shots) { if (!home.hidden ? ft < 3 : !news.hidden) shots.portrait(); if (on > .02 && meWas <= .02) shots.again(); meWas = W.me = on; W.meY = home.hidden ? y * .35 : 0; }
+        if (shots) { if (!home.hidden ? ft < 3 : !news.hidden) shots.portrait(); if (on > .02 && meWas <= .02) shots.again(); meWas = W.me = on; W.meX = home.hidden && side ? -innerWidth * .19 : 0; W.meY = home.hidden ? side ? 0 : H * .17 + Math.min(y, H) * .12 : 0; }
         if (f < 1) { D.word = L.word; D.x = innerWidth / 2; D.y = H * .4; D.hh = H * .3; D.fly = 0; D.some = .012; D.lamp = .12; }
         else { D.word = 'loose'; D.fly = 0; D.some = home.hidden ? .05 : view === 'film' ? .02 : .012; D.x = innerWidth / 2; D.y = H / 2; D.lamp = home.hidden ? .22 : .12; }
         D.hush = end ? quiet.end : f < .6 ? quiet.say : !news.hidden ? quiet.news : view === 'film' && !home.hidden ? quiet.gate : null;
@@ -114,7 +114,7 @@
 
   /* ---------- pages ---------- */
   OP.hidePage = v => { OP.pageHidden = v; W.paused = v; page.style.visibility = v ? 'hidden' : ''; page.inert = v; root.classList.toggle('locked', v); if (W.ok) $('#world').style.visibility = v ? 'hidden' : ''; };
-  const where = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} return OP.byId[h] ? { page: 'project', id: h } : h === 'announce' ? { page: 'news' } : h === 'news' || h === 'plugins' ? { page: h } : { page: 'home', at: h }; };
+  const where = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} return OP.byId[h] ? { page: 'project', id: h } : h === 'announce' || /^news-/.test(h) ? { page: 'news' } : h === 'news' || h === 'plugins' ? { page: h } : { page: 'home', at: h }; };
   const mark = w => $$('#bar nav a').forEach(a => { const on = a.hash === (w.page !== 'home' ? '#' + w.page : w.at === 'projects' ? '#projects' : '#top'); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   const show = w => { news.hidden = w.page !== 'news'; OP.newsroom.show(!news.hidden); plugins.hidden = w.page !== 'plugins'; home.hidden = w.page !== 'home'; root.classList.toggle('on-plugins', !plugins.hidden); root.classList.toggle('on-news', !news.hidden); B.show(!plugins.hidden); if (shots && !home.hidden && w !== first) shots.first(); document.title = w.page !== 'home' ? `${w.page} · obviouslypurple` : 'obviouslypurple, portfolio'; mark(w); measure(); };
   const jump = (w, how) => { if (w.page !== 'home') return scrollTo(0, 0); if (w.at === 'projects') scrollTo({ top: view === 'film' ? yOf(0) : reel.offsetTop, behavior: how }); else if (w.at === 'top' || w.at === '') scrollTo({ top: 0, behavior: how }); };

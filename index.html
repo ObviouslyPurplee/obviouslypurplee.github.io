@@ -79,8 +79,12 @@
 
   <main id="news" hidden>
     <h2 class="sr">news</h2>
-    <section class="now in" id="news-now" aria-live="polite"></section>
-    <div class="posts" id="posts"></div>
+    <section id="feed">
+      <header class="me"><img src="img/t/2026pfp.webp" alt="" width="132" height="132"><a class="btn" href="https://x.com/obviouslypurple" target="_blank" rel="noopener">follow</a><h3>purple</h3><p class="at">@obviouslypurple</p><p>environments, lighting, ui and 3d on roblox. open to new work.</p><div class="socials"></div></header>
+      <form id="say" hidden><img src="img/t/2026pfp.webp" alt=""><div><textarea id="say-text" rows="1" maxlength="1000" placeholder="what’s new?" aria-label="what’s new?"></textarea><p id="say-out" role="status"></p><div class="row"><small id="say-n"></small><button class="link" type="button" id="say-forget">sign out</button><button class="btn" id="say-go" disabled>post</button></div></div></form>
+      <button id="more-new" hidden></button>
+      <div id="posts"></div>
+    </section>
   </main>
 
   <footer>
@@ -116,10 +120,9 @@
 <dialog id="big" aria-label="enlarged picture"><img alt=""><div class="controls"><button class="btn arrow" data-step="-1" aria-label="previous picture">‹</button><span></span><button class="btn arrow" data-step="1" aria-label="next picture">›</button><button class="btn" data-close>close</button></div></dialog>
 <dialog id="lock" aria-label="this tape is locked"><form id="lock-form" class="case"><img src="assets/tape.webp" alt=""><i></i><i></i><b id="lock-name"></b><input id="lock-word" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-labelledby="lock-note"><span id="lock-note" role="status">password</span><div><button class="btn" type="button" data-close>put it back</button><button class="btn">play</button></div></form></dialog>
 <dialog id="pic" aria-label="enlarged picture"><img alt=""><button class="btn" data-close>close</button></dialog>
-<dialog id="announce" aria-labelledby="an-h"><form id="an-form"><header><h3 id="an-h">announce something</h3><button class="btn" type="button" data-close>close</button></header>
-<label for="an-head">what’s new</label><input id="an-head" maxlength="140" autocomplete="off" required><label for="an-text">more about it, if there is more</label><textarea id="an-text" rows="5"></textarea>
-<p id="an-out" role="status"></p><button class="btn" id="an-go">continue on github</button>
-<details><summary>post without leaving the site</summary><p>make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github key</a> for this one repository with issues set to read and write, and paste it here. it stays on this device.</p><div class="keyrow"><input id="an-key" type="password" autocomplete="off" aria-label="github key"><button class="btn" type="button" id="an-save">save</button></div></details><button class="link" type="button" id="an-forget">forget the key on this device</button></form></dialog>
+<dialog id="announce" aria-labelledby="an-h"><form id="an-form"><header><h3 id="an-h">post from the site</h3><button class="btn" type="button" data-close>close</button></header>
+<p>paste a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github key</a> once and a box to post from shows up on top of your feed. the key needs this one repository, with issues set to read and write. it stays on this device.</p>
+<label for="an-key">your key</label><input id="an-key" type="password" autocomplete="off" required><p id="an-out" role="status"></p><div class="row"><button class="btn">save</button><a class="link" id="an-hub" target="_blank" rel="noopener">or write it on github</a></div></form></dialog>
 <dialog id="log" aria-labelledby="log-h"><header><h3 id="log-h">change logs</h3><button class="btn" data-close>close</button></header>
 <div class="log">
 <time>December 25, 2026</time>
@@ -131,7 +134,7 @@
 <li>Scroll and the camera backs away until you see the whole strip of film. Leave a project in the middle and its pictures start to play. “view all” shows all of them.</li>
 <li>Projects open in a theatre. The galleries are cassette tapes.</li>
 <li>Changing page pulls the camera out of focus and into the next one.</li>
-<li>News has its own shot, and announcements show up on the site the moment they’re posted.</li>
+<li>News is a feed now. New posts show up on the site the moment they’re posted.</li>
 <li>The site ends on the new profile picture as a moving scene.</li>
 <li>Every project has its own link.</li>
 <li>Pictures load a lot faster.</li>
