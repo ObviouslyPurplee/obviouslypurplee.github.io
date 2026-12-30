@@ -2,7 +2,7 @@
    soft shadows, and everything made from a few instanced meshes. hop.js decides what goes in it */
 OP.Lot = canvas => {
   const G = OP.GL(canvas); if (!G) return null; const { gl } = G, { clamp, mix, smooth } = OP, small = innerWidth < 700;
-  const L = { t: 0, items: [], ghost: null, quality: 1, beat: 0, bass: 0, song: 0, night: 0 };
+  const L = { t: 0, items: [], ghost: null, roads: [], preview: [.06, 0], plainLand: false, quality: 1, beat: 0, bass: 0, song: 0, night: 0 };
   const HALF = 80, CELLS = 160, SUN = (v => v.map(a => a / Math.hypot(...v)))([-.52, .50, -.70]), SH = small ? 1024 : 2048;
 
   /* ---------- small vector things ---------- */
@@ -33,13 +33,16 @@ OP.Lot = canvas => {
       vec3 c=alb*(vec3(1.9,1.86,2.0)*k*mo+vec3(.105,.10,.118)*(1.15+.85*n.y)*(1.+.35*uNight));c+=gloss*pow(max(dot(n,h),0.),mix(14.,90.,gloss))*k*1.6*mo;
       c+=(alb*.6+.10)*pow(1.-max(dot(n,v),0.),3.5)*(.10+.30*max(dot(n,normalize(vec3(uSun.x,.35,uSun.z))),0.))*mo;
       vec3 g=texture(uGlow,p.xz/${HALF * 2}.+.5).rgb;g*=g;c+=alb*g*(.62+.38*n.y)*(1.9+1.1*uNight)*exp(-max(p.y-8.,0.)*.20);return c;}`;
-  const VP = 'uniform mat4 uVP;';
+  const VP = 'uniform mat4 uVP;', SEE = 'uniform vec2 uGhost;void see(){if(uGhost.y>0.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<uGhost.y)discard;}';
+  /* sixteen bulb colours: warm and cool whites, then deeper and deeper into purple */
+  const PAL = L.palette = [[1, .95, .86], [.88, .94, 1], [.60, .36, 1], [1, 1, 1], [.80, .68, 1], [1, .88, .68], [.45, .22, 1], [.72, .78, 1], [.90, .80, 1], [.36, .14, .86], [1, .92, .78], [.68, .50, 1], [.55, .60, 1], [.96, .90, 1], [.52, .30, .92], [.80, .86, 1]];
+  const TINT = 'vec3 tint(float k){return k<0.?vec3(.66,.44,1.18)*-k:vec3(k);}';
 
   const box = G.program(`layout(location=0) in vec3 aP;layout(location=1) in vec3 aC;layout(location=2) in vec3 aS;layout(location=3) in vec4 aQ;layout(location=4) in vec4 aM;layout(location=5) in vec2 aE;
     ${VP}${ROT}${GROW}uniform float uT;out vec3 vL,vW;flat out vec3 vS;flat out vec4 vQ,vM;flat out float vG;
     void main(){float k=aM.z<0.?1.:pop((uT-aM.z)/.5);k*=1.-smoothstep(0.,.28,uT-aE.x);vL=aP*aS;vS=aS;vQ=aQ;vM=aM;vG=aE.y;vec3 p=aC+turn(vL*k,aQ);p.y+=(1.-k)*(aM.z<0.?0.:1.6)*step(uT,aE.x);vW=p;gl_Position=uVP*vec4(p,1.);if(k<=.001)gl_Position=vec4(3.,3.,3.,1.);}`,
-    `in vec3 vL,vW;flat in vec3 vS;flat in vec4 vQ,vM;flat in float vG;uniform float uBall;${ROT}${LIT}out vec4 o;
-    void main(){vec3 h=vS*.5,n;float r=min(.13,.3*min(h.x,min(h.y,h.z)));if(uBall>.5)n=normalize(vL/(h*h));else{vec3 q=max(abs(vL)-(h-r),0.);n=normalize(q*sign(vL)+1e-5);}
+    `in vec3 vL,vW;flat in vec3 vS;flat in vec4 vQ,vM;flat in float vG;uniform float uBall;${ROT}${LIT}${SEE}${TINT}const vec3 PAL[16]=vec3[16](${PAL.map(c => `vec3(${c.map(v => v.toFixed(2)).join()})`).join()});out vec4 o;
+    void main(){if(vG>1.5){if(fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<vG-2.)discard;}else if(vG>.5)see();vec3 h=vS*.5,n;float r=min(.13,.3*min(h.x,min(h.y,h.z)));if(uBall>.5)n=normalize(vL/(h*h));else{vec3 q=max(abs(vL)-(h-r),0.);n=normalize(q*sign(vL)+1e-5);}
       vec3 m=abs(n);vec2 uv=m.y>.6?vL.xz:m.x>.6?vL.zy:vL.xy;n=turn(n,vQ);float a=vM.x,alb,gl=.25;vec3 em=vec3(0.);uv+=vM.w*37.;
       float n1=texture(uNz,uv*.021).r,n2=texture(uNz,uv*.13).g,n3=texture(uNz,uv*.55).b;
       if(a<.5){float vein=abs(texture(uNz,uv*.018+n2*.05).b-.5);alb=.70+.10*n2-.34*smoothstep(.055,.0,vein)*n1;gl=.42;}
@@ -47,40 +50,46 @@ OP.Lot = canvas => {
       else if(a<2.5){vec2 g=vS.x>vS.z&&vS.x>vS.y?uv:uv.yx;float w=texture(uNz,vec2(g.x*.012,g.y*.35)).r;alb=.30+.20*w+.05*n3;gl=.14;}
       else if(a<3.5){alb=.06;gl=.5;}
       else if(a<4.5){alb=.80+.05*n2;gl=.20;}
-      else{alb=.9;em=(a<5.5?vec3(1.,.985,.95):a<6.5?vec3(.92,.96,1.):a<7.5?vec3(.62,.38,1.):vec3(1.))*vM.y;}
-      vec3 al=vec3(alb)*(a<4.5?vM.y:1.);vec3 c=light(vW,n,al,gl,shade(vW,n));
-      if(vG>.5){vec3 v=normalize(uEye-vW);float f=pow(1.-max(dot(n,v),0.),2.);c=mix(c,vec3(.655,.482,1.),.06+.34*f)+vec3(.655,.482,1.)*(.035+.02*sin(uT*3.));}
+      else{alb=.9;em=PAL[int(a-4.5)]*vM.y;}
+      vec3 al=vec3(alb)*(a<4.5?tint(vM.y):vec3(1.));vec3 c=light(vW,n,al,gl,shade(vW,n));
+      if(vG>.5&&vG<1.5){vec3 v=normalize(uEye-vW);float f=pow(1.-max(dot(n,v),0.),2.);vec3 g=vG>1.2?vec3(.93,.92,.96):vec3(.655,.482,1.);c=mix(c,g,(vG>1.2?.45:uGhost.x)+.34*f)+g*(.035+.02*sin(uT*3.)+uGhost.x*.12);}
       o=vec4(fog(c,vW)+em,1.);}`);
   const boxSh = G.program(`layout(location=0) in vec3 aP;layout(location=1) in vec3 aC;layout(location=2) in vec3 aS;layout(location=3) in vec4 aQ;layout(location=4) in vec4 aM;layout(location=5) in vec2 aE;${VP}${ROT}${GROW}uniform float uT;
     void main(){float k=aM.z<0.?1.:pop((uT-aM.z)/.5);k*=1.-smoothstep(0.,.28,uT-aE.x);vec3 p=aC+turn(aP*aS*k,aQ);p.y+=(1.-k)*(aM.z<0.?0.:1.6)*step(uT,aE.x);gl_Position=k<=.001||(aM.x>4.6)?vec4(3.,3.,3.,1.):uVP*vec4(p,1.);}`, 'out vec4 o;void main(){o=vec4(0.);}');
   /* paths, roads and floors: strips of ground that unroll */
   const strip = G.program(`layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aU;layout(location=3) in vec4 aE;${VP}${GROW}uniform float uT;out vec3 vW,vN;out vec4 vU;flat out vec3 vE;
     void main(){float k=aE.x<0.?1.:pop((uT-aE.x)/.55);k*=1.-smoothstep(0.,.3,uT-aE.y);vec3 p=aP;p.y-=(1.-k)*.9;vW=p;vN=aN;vU=aU;vE=vec3(k,aE.z,aE.w);gl_Position=uVP*vec4(p,1.);if(k<=.01)gl_Position=vec4(3.,3.,3.,1.);}`,
-    `in vec3 vW,vN;in vec4 vU;flat in vec3 vE;${LIT}out vec4 o;/* u: across, along, half width, kind */
-    void main(){vec2 u=vU.xy;float hw=vU.z,kind=vE.y,alb,gl=.12;vec3 n=normalize(vN);bool top=n.y>.5;float n2=texture(uNz,u*.11).g,n3=texture(uNz,u*.6).b;
+    `in vec3 vW,vN;in vec4 vU;flat in vec3 vE;${LIT}${SEE}${TINT}uniform vec4 uRoad[48];out vec4 o;/* u: across, along, half width, kind */
+    void main(){if(vU.w>.5)see();vec2 u=vU.xy;float hw=vU.z,kind=vE.y,alb,gl=.12;vec3 tn=kind>2.5&&kind<3.5?vec3(1.):tint(vE.z);vec3 n=normalize(vN);bool top=n.y>.5;float n2=texture(uNz,u*.11).g,n3=texture(uNz,u*.6).b;
       if(kind<.5){float ro=floor(u.y/1.25);vec2 b=vec2(u.x/1.9+mod(ro,2.)*.5,u.y/1.25),f=fract(b),i=floor(b);vec2 e=min(f,1.-f)*vec2(1.9,1.25);float ed=min(e.x,e.y);float g=smoothstep(.03,.10,ed);float id=fract(sin(dot(i,vec2(12.98,78.2)))*43758.5);
         alb=mix(.05,.30+.24*id+.12*n2,g);if(top&&g>.2){vec2 s=(f-.5)*2.;n=normalize(n+vec3(pow(abs(s.x),7.)*sign(s.x),0.,pow(abs(s.y),7.)*sign(s.y))*.55+vec3(id-.5,0.,fract(id*7.)-.5)*.10);}gl=.22;}
       else if(kind<1.5){float vein=abs(texture(uNz,u*.016+n2*.04).b-.5);vec2 f=abs(fract(u/4.)-.5)*4.;alb=(.62+.1*n2-.3*smoothstep(.05,0.,vein))*mix(.35,1.,smoothstep(1.98,1.93,max(f.x,f.y)));gl=.55;}
       else if(kind<2.5){float b=floor(u.y/1.1),f=fract(u.y/1.1);float w=texture(uNz,vec2(u.x*.014+b*.31,b*.37+f*.06)).r;alb=(.20+.26*w+.10*fract(sin(b*91.7)*437.5))*mix(.18,1.,smoothstep(0.,.07,min(f,1.-f)));gl=.16;}
-      else{float x=abs(u.x),lanes=vE.z;alb=.075+.035*n3+.02*n2;gl=.20;float lw=hw*2./lanes,q=u.x+hw,near=abs(mod(q+lw*.5,lw)-lw*.5);float dash=step(fract(u.y/5.),.55)*step(lw*.5,q)*step(q,hw*2.-lw*.5);float ed=smoothstep(.14,.09,abs(x-hw+.55));alb=mix(alb,.80-.25*n3,max(dash*smoothstep(.17,.11,near),ed));}
-      if(!top)alb*=.8;vec3 c=light(vW,n,vec3(alb),gl,shade(vW,n));if(vU.w>.5)c=mix(c,vec3(.655,.482,1.),.16+.08*sin(uT*3.+u.y*.6))+vec3(.655,.482,1.)*.8*smoothstep(.22,.0,hw-abs(u.x));o=vec4(fog(c,vW),1.);}`);
+      else if(kind>4.5){vec2 f=vec2(u.x+hw,u.y),e=min(fract(f/2.4),1.-fract(f/2.4))*2.4;alb=(.40+.08*n2+.05*n3+.05*fract(sin(dot(floor(f/2.4),vec2(12.98,78.2)))*437.5))*mix(.45,1.,smoothstep(.02,.07,min(e.x,e.y)));gl=.14;}
+      else if(kind>3.5){alb=.075+.035*n3+.02*n2;gl=.20;}
+      else{int k=int(vE.z+.5)*3;vec4 A=uRoad[k],B=uRoad[k+1],C=uRoad[k+2];/* lanes, middle line, edge lines, lane lines · line, dash, gap, shade · ends */
+        alb=(.075+.035*n3+.02*n2)*B.w;gl=.20;float lw=hw*2./A.x,q=u.x+hw,h=B.x*.5,near=abs(mod(q+lw*.5,lw)-lw*.5),mid=abs(u.x),isMid=1.-step(lw*.4,mid)*1.,line=0.;if(mod(A.x,2.)>.5)isMid=0.;
+        float dash=step(fract(u.y/(B.y+B.z)),B.y/(B.y+B.z)),inn=step(lw*.5,q)*step(q,hw*2.-lw*.5);line=max(line,A.w*dash*inn*(1.-isMid)*smoothstep(h+.04,h-.02,near));
+        if(isMid>.5){if(A.y>2.5)line=max(line,smoothstep(h+.04,h-.02,abs(mid-B.x*1.1)));else if(A.y>1.5)line=max(line,smoothstep(h+.04,h-.02,mid));else if(A.y>.5)line=max(line,dash*smoothstep(h+.04,h-.02,mid));}
+        line=max(line,A.z*smoothstep(h+.04,h-.02,abs(mid-hw+.55)));alb=mix(alb,.80-.25*n3,line);}
+      if(!top)alb*=.8;vec3 c=light(vW,n,alb*tn,gl,shade(vW,n));if(vU.w>.5)c=mix(c,vec3(.655,.482,1.),.10+uGhost.x+.08*sin(uT*3.+u.y*.6))+vec3(.655,.482,1.)*.8*smoothstep(.22,.0,hw-abs(u.x));o=vec4(fog(c,vW),1.);}`);
   /* the ground itself. where grass has been painted on it, it is soil and moss */
   const ground = G.program(`layout(location=0) in vec2 aP;${VP}${LAND}out vec3 vW,vN,vK;
     void main(){vec4 a=at(ivec2(aP));vec2 xz=aP/${(CELLS / HALF / 2).toFixed(1)}-${HALF}.;float e=${(HALF * 2 / CELLS).toFixed(2)};vN=normalize(vec3(at(ivec2(aP)-ivec2(1,0)).x-at(ivec2(aP)+ivec2(1,0)).x,2.*e,at(ivec2(aP)-ivec2(0,1)).x-at(ivec2(aP)+ivec2(0,1)).x));vK=a.yzw;vW=vec3(xz.x,a.x,xz.y);gl_Position=uVP*vec4(vW,1.);}`,
-    `in vec3 vW,vN,vK;/* y: grass or rock, z: being drawn, w: snow or sand */${LIT}uniform vec4 uCur;out vec4 o;
-    void main(){vec3 n=normalize(vN);float n1=texture(uNz,vW.xz*.013).r,n2=texture(uNz,vW.xz*.09).g,n3=texture(uNz,vW.xz*.6).b;
+    `in vec3 vW,vN,vK;/* y: grass or rock, z: being drawn, w: snow or sand */${LIT}uniform vec4 uCur;uniform float uPlain;out vec4 o;
+    void main(){if(vK.y<-.45)discard;vec3 n=normalize(vN);float n1=texture(uNz,vW.xz*.013).r,n2=texture(uNz,vW.xz*.09).g,n3=texture(uNz,vW.xz*.6).b;
       vec2 g=abs(fract(vW.xz/4.+.5)-.5)*4.,w=fwidth(vW.xz);vec2 l=1.-smoothstep(w*.6,w*1.6,g);float grid=max(l.x,l.y)*exp(-length(vW.xz)*.018);vec2 s=(fract(vW.xz)-.5);float stud=length(s),pix=max(w.x,w.y);
       float alb=.105+.055*n1+.03*n2,ring=smoothstep(.33,.29,stud)*exp(-pix*9.);alb*=1.+ring*.35;alb+=grid*.10;vec2 sd=ring>.0&&stud>.22?normalize(s)*.5*exp(-pix*9.):vec2(0.);vec3 nn=normalize(n+vec3(sd.x,0.,sd.y)*step(max(abs(vK.x),abs(vK.z)),.02));
-      float gr=smoothstep(.02,.5,vK.x),rk=smoothstep(.02,.5,-vK.x),sa=smoothstep(.02,.6,-vK.z),sn=smoothstep(.02,.6,vK.z);alb=mix(alb,.045+.07*n2+.05*n3,gr);
-      float cr=smoothstep(.0,.06,abs(texture(uNz,vW.xz*.034).g-.5)),rip=vW.x*2.4+vW.z*.9+n1*16.+n2*3.;alb=mix(alb,(.12+.18*n2+.03*n3)*mix(.45,1.,cr),rk);alb=mix(alb,.36+.07*n3+.05*n1+.035*sin(rip),sa);alb=mix(alb,.80+.06*n1,sn);
-      vec2 rough=texture(uNz,vW.xz*.055).rg-.5,fine=texture(uNz,vW.xz*.021).rg-.5;nn=normalize(nn+vec3(rough.x*.6+fine.x,0.,rough.y*.6+fine.y)*1.3*rk+vec3(.93,0.,.35)*cos(rip)*.10*sa+vec3(rough.x,0.,rough.y)*.35*sn);
-      vec3 c=light(vW,nn,vec3(alb),mix(.30,.04,max(max(gr,rk),max(sa,sn*.4))),shade(vW,n));c+=sn*vec3(.9)*step(.93,texture(uNz,vW.xz*1.7).b)*.25;
-      c+=vec3(.655,.482,1.)*vK.y*(.12+.30*step(fract((vW.x+vW.z)*.5-uT*.4),.12));
+      float gr=smoothstep(.02,.5,vK.x),rk=smoothstep(.02,.5,-vK.x),sa=smoothstep(.02,.6,-vK.z),sn=smoothstep(.02,.6,vK.z),mud=smoothstep(1.7,2.3,vK.x),brick=smoothstep(1.7,2.3,-vK.x),ice=smoothstep(1.7,2.3,vK.z),wet=smoothstep(1.7,2.3,-vK.z);alb=mix(alb,.045+.07*n2+.05*n3,gr);
+      float cr=smoothstep(.0,.06,abs(texture(uNz,vW.xz*.034).g-.5)),rip=vW.x*2.4+vW.z*.9+n1*16.+n2*3.;alb=mix(alb,(.12+.18*n2+.03*n3)*mix(.45,1.,cr),rk);alb=mix(alb,.36+.07*n3+.05*n1+.035*sin(rip),sa);alb=mix(alb,.80+.06*n1,sn);alb=mix(alb,.10+.05*n2+.02*n3,mud);{vec2 q=vec2(vW.x/2.+step(.5,fract(vW.z*.5))*.5,vW.z),e=min(fract(q),1.-fract(q))*vec2(2.,1.);alb=mix(alb,(.22+.10*fract(sin(dot(floor(q),vec2(12.98,78.2)))*437.5)+.05*n3)*mix(.35,1.,smoothstep(.03,.09,min(e.x,e.y))),brick);}alb=mix(alb,.50+.22*smoothstep(.04,.0,abs(n1-.5)),ice);alb=mix(alb,.022,wet);
+      vec2 rough=texture(uNz,vW.xz*.055).rg-.5,fine=texture(uNz,vW.xz*.021).rg-.5;nn=normalize(nn+vec3(rough.x*.6+fine.x,0.,rough.y*.6+fine.y)*1.3*rk+vec3(.93,0.,.35)*cos(rip)*.10*sa+vec3(rough.x,0.,rough.y)*.35*sn*(1.-ice));if(wet>.0){float a=vW.x*1.1+uT*1.2,b=vW.z*1.4-uT*.9+vW.x*.4;nn=normalize(mix(nn,vec3(cos(a)*.05+cos(b*1.7)*.04+rough.x*.16,1.,cos(b)*.05+rough.y*.16),wet));}
+      vec3 c=light(vW,nn,vec3(alb),mix(mix(.30,.04,max(max(gr,rk),max(sa,sn*.4))),.9,max(ice*.6,wet)),shade(vW,n));if(wet>.0){vec3 e=normalize(vW-uEye);c+=wet*sky(reflect(e,nn))*(.35+2.2*pow(1.-max(dot(-e,nn),0.),3.));}c+=sn*(1.-ice)*vec3(.9)*step(.93,texture(uNz,vW.xz*1.7).b)*.25;
+      c+=vec3(.655,.482,1.)*max(vK.y,0.)*(1.-uPlain*.8)*(.12+.30*step(fract((vW.x+vW.z)*.5-uT*.4),.12));
       if(uCur.w>0.){float d=length(vW.xz-uCur.xz);c+=vec3(.655,.482,1.)*uCur.w*(smoothstep(.12,.0,abs(d-1.1))*.8+exp(-d*d*.35)*.22);}
       o=vec4(fog(c,vW),1.);}`);
   const groundSh = G.program(`layout(location=0) in vec2 aP;${VP}${LAND}void main(){vec2 xz=aP/${(CELLS / HALF / 2).toFixed(1)}-${HALF}.;gl_Position=uVP*vec4(xz.x,at(ivec2(aP)).x-.12,xz.y,1.);}`, 'out vec4 o;void main(){o=vec4(0.);}');
   const grass = G.program(`layout(location=0) in vec2 aP;layout(location=1) in vec4 aI;layout(location=2) in float aB;${VP}${LAND}uniform float uT,uBass;uniform vec4 uBun;uniform sampler2D uNz;out vec3 vW,vN;out float vH,vR;
-    void main(){float r=fract(aI.z*7.13),h=aI.w*smoothstep(0.,1.,(uT-aB)/.9);vec4 g=land(aI.xy);h*=smoothstep(.05,.5,g.y);float a=aI.z*6.283,k=aP.y;vec2 d=vec2(cos(a),sin(a));float wn=textureLod(uNz,aI.xy*.010+vec2(uT*.018,uT*.006),0.).r-.45;
+    void main(){float r=fract(aI.z*7.13),h=aI.w*smoothstep(0.,1.,(uT-aB)/.9);vec4 g=land(aI.xy);h*=smoothstep(.05,.5,g.y)*smoothstep(2.,1.4,g.y)*step(-.3,g.z);float a=aI.z*6.283,k=aP.y;vec2 d=vec2(cos(a),sin(a));float wn=textureLod(uNz,aI.xy*.010+vec2(uT*.018,uT*.006),0.).r-.45;
       vec2 lean=d*(.22+.30*r)*k*k+vec2(1.,.4)*(wn*(1.1+uBass*1.6)+sin(uT*2.3+aI.x*.7+aI.y)*.05)*k*k;vec2 b=aI.xy-uBun.xy;float q=exp(-dot(b,b)*.28)*uBun.w;lean+=normalize(b+.001)*q*1.3*k;
       vec3 p=vec3(aI.x,g.x,aI.y)+vec3(lean.x*h,k*h*(1.-.25*dot(lean,lean))*(1.-q*.5),lean.y*h)+vec3(-d.y,0.,d.x)*aP.x*(.075+.03*r)*(1.-k*k*.92);vW=p;vN=normalize(vec3(d.x*.6,.9,d.y*.6)+vec3(-d.y,0.,d.x)*aP.x*.8);vH=k;vR=r;gl_Position=h<.02?vec4(3.,3.,3.,1.):uVP*vec4(p,1.);}`,
     `in vec3 vW,vN;in float vH,vR;${LIT}out vec4 o;void main(){vec3 n=normalize(vN);float sh=shade(vW,vec3(0.,1.,0.));vec3 v=normalize(vW-uEye);float th=pow(max(dot(v,uSun),0.),2.)*.7+.25;vec3 c=light(vW,n,vec3((.06+.34*vH*vH)*(.7+.6*vR)),.05,sh)*(.35+.65*vH);c+=vec3(.42,.41,.45)*th*sh*vH*vH*.55*(1.-.6*uNight);o=vec4(fog(c,vW),1.);}`);
@@ -119,7 +128,7 @@ OP.Lot = canvas => {
   const vao = list => { const a = gl.createVertexArray(); gl.bindVertexArray(a); for (const [b, stride, ...at] of list) { gl.bindBuffer(gl.ARRAY_BUFFER, b); for (const [i, n, o, div] of at) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride * 4, o * 4); if (div) gl.vertexAttribDivisor(i, 1); } } gl.bindVertexArray(null); return a; };
   const cube = []; for (const [a, b, c] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [-.5, .5]) for (const [u, v] of s > 0 ? [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, -.5], [.5, .5], [-.5, .5]] : [[-.5, -.5], [.5, .5], [.5, -.5], [-.5, -.5], [-.5, .5], [.5, .5]]) { const p = [0, 0, 0]; p[a] = u; p[b] = v; p[c] = s; cube.push(...p); }
   const ball = []; { const U = 20, V = 14, P = (i, j) => { const a = i / U * 6.2832, b = j / V * 3.14159; return [Math.sin(b) * Math.cos(a) * .5, Math.cos(b) * .5, Math.sin(b) * Math.sin(a) * .5]; }; for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1); ball.push(...a, ...b, ...c, ...a, ...c, ...d); } }
-  const MAXP = 6000, inst = buf(MAXP * 64, gl.DYNAMIC_DRAW), binst = buf(1200 * 64, gl.DYNAMIC_DRAW), I = [16, [1, 3, 0, 1], [2, 3, 3, 1], [3, 4, 6, 1], [4, 4, 10, 1], [5, 2, 14, 1]];
+  const MAXP = 16000, inst = buf(MAXP * 64, gl.DYNAMIC_DRAW), binst = buf(1200 * 64, gl.DYNAMIC_DRAW), I = [16, [1, 3, 0, 1], [2, 3, 3, 1], [3, 4, 6, 1], [4, 4, 10, 1], [5, 2, 14, 1]];
   const boxes = { a: vao([[buf(new Float32Array(cube)), 3, [0, 3, 0]], [inst, ...I]]), n: 0, v: 36 }, balls = { a: vao([[buf(new Float32Array(ball)), 3, [0, 3, 0]], [binst, ...I]]), n: 0, v: ball.length / 3 };
   const stripBuf = gl.createBuffer(), strips = { a: vao([[stripBuf, 14, [0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 4, 10]]]), n: 0 };
   const markBuf = gl.createBuffer(), marks = { a: vao([[markBuf, 8, [0, 4, 0], [1, 4, 4]]]), n: 0 };
@@ -143,13 +152,42 @@ OP.Lot = canvas => {
   const landTex = { t: gl.createTexture() }; gl.bindTexture(gl.TEXTURE_2D, landTex.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NV, NV, 0, gl.RGBA, gl.FLOAT, now); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   const inside = (pts, x, z) => { let c = false, d = 1e9; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; const ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1)); d = Math.min(d, Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t)); } return c ? d : -d; };
   L.inside = inside;
+  /* noise that hills are made of. every shape gives back a height from 0 to 1 */
+  const R2 = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }, vn = (x, z, s) => { const i = Math.floor(x), j = Math.floor(z), u = smooth(x - i), v = smooth(z - j); return mix(mix(R2(i, j, s), R2(i + 1, j, s), u), mix(R2(i, j + 1, s), R2(i + 1, j + 1, s), u), v); };
+  const cell = (x, z, s) => { let d = 9, id = 0; const i = Math.floor(x), j = Math.floor(z); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const px = i + a + .2 + .6 * R2(i + a, j + b, s), pz = j + b + .2 + .6 * R2(i + a, j + b, s + 5), e = Math.hypot(x - px, z - pz); if (e < d) { d = e; id = R2(i + a, j + b, s + 9); } } return [d, id]; };
+  const FORM = {
+    mountains: (x, z, n) => (1 - Math.abs(2 * n(1) - 1)) ** 1.5, hills: (x, z, n) => smooth(n(1)), mesa: (x, z, n) => smooth((n(1) - .40) / .14) * (.86 + .14 * n(3)), terraces: (x, z, n) => { const v = n(1) * 5.5, i = Math.floor(v); return clamp((i + smooth((v - i - .72) / .28)) / 5); },
+    dunes: (x, z, n) => { const v = x * .8 + z * .35 + n(.6) * 1.3, f = v - Math.floor(v); return smooth(f < .7 ? f / .7 : (1 - f) / .3) * (.55 + .45 * n(.5)); }, craters: (x, z, n, s) => { const [d, id] = cell(x, z, s), r = d / (.30 + .16 * id); return .34 + .18 * n(1) + (r < 1 ? -.34 * (1 - r * r) + .30 * r ** 6 : .30 * Math.exp(-(r - 1) * 5)); },
+    spikes: (x, z, n, s) => { const [d, id] = cell(x, z, s); return Math.max(0, 1 - d * 2.1) ** 1.5 * (.45 + .55 * id) + .05 * n(2); }, pillars: (x, z, n, s) => { const [d, id] = cell(x, z, s); return smooth((.40 - d) / .09) * (.35 + .65 * id) + .04 * n(2); }
+  };
+  const lift = (op, x, z, d) => { // how high one kind of land is at a spot
+    if (!op.shape) return op.h * (1 + .10 * Math.sin(x * .33 + z * .21) + .07 * Math.sin(z * .47 - x * .13));
+    const p = op.peak, s = op.seed || 0, n = k => { let v = 0, a = 1, t = 0, f = k; for (let o = 0; o < 4; o++) { v += a * vn(x / p * f + o * 17.3, z / p * f - o * 9.1, s + o); t += a; a *= op.rough * .62; f *= 2.05; if (a < .02) break; } return v / t; };
+    let v = clamp(FORM[op.shape](x / p, z / p, n, s)); v *= mix(1, .35 + .9 * vn(x / p * .6 + 31, z / p * .6, s + 3), op.rnd); if (d === null) return v; const [a, b] = op.span ||= span(op); v = clamp((v - a) / (b - a)); let y = op.lo + (op.h - op.lo) * v; for (const q of op.spots || []) y = mix(y, q.h, Math.exp(-((x - q.x) ** 2 + (z - q.z) ** 2) / (q.w * q.w) * 1.6)); return y;
+  };
+  // the lowest and highest the noise gets inside the shape, so that the land really reaches the heights that were asked for
+  const span = op => { const X = op.pts.map(p => p[0]), Z = op.pts.map(p => p[1]), x0 = Math.min(...X), z0 = Math.min(...Z), w = Math.max(...X) - x0, h = Math.max(...Z) - z0, S = []; for (let j = 0; j < 26; j++) for (let i = 0; i < 26; i++) { const x = x0 + w * (i + .5) / 26, z = z0 + h * (j + .5) / 26, d = inside(op.pts, x, z) - op.inset; if (d > 0) S.push([d, lift(op, x, z, null)]); } if (!S.length) return [0, 1]; const far = Math.min(op.soft * .8, Math.max(...S.map(s => s[0])) * .5), v = S.filter(s => s[0] >= far).map(s => s[1]), a = Math.min(...v), b = Math.max(...v); return b - a < .02 ? [0, Math.max(b, .02)] : [a * .8, b]; };
+  const fits = (w, x, z, y, slope, op) => w.where === 'flat' ? slope < .45 : w.where === 'steep' ? slope > .7 : w.where === 'high' ? y > op.top * (w.from != null ? w.from / 100 : .55) : w.where === 'low' ? y < op.top * .4 : w.where === 'patches' ? vn(x / w.size + 7, z / w.size, 41 + (w.seed || 0)) < w.much : true;
+  const dress = (o, k, a) => { want[o + 1] = mix(want[o + 1], k[0], a); want[o + 3] = mix(want[o + 3], k[1], a); };
+  /* the height one piece of land would have at a spot, for anything that has to know before it is there */
+  L.peek = (op, x, z) => { const d = inside(op.pts, x, z) - op.inset; return d <= 0 ? 0 : lift(op, x, z, d) * smooth(d / op.soft); };
   const paint = (op, ghost) => {
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of op.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const S = CELLS / HALF / 2, pad = Math.max(0, -op.inset) + 1, g = (v, f) => clamp(Math[f]((v + HALF) * S), 0, CELLS);
+    if (op.tubes || op.stay || op.lanes || op.shape && op.road) { op.before = level(want.slice()); (op.tubes || []).forEach(l => { l.at = op.before; }); }
+    if (op.road) return bank(op);    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of op.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const S = CELLS / HALF / 2, pad = Math.max(0, -op.inset) + 1, g = (v, f) => clamp(Math[f]((v + HALF) * S), 0, CELLS);
     for (let j = g(z0 - pad, 'floor'); j <= g(z1 + pad, 'ceil'); j++) for (let i = g(x0 - pad, 'floor'); i <= g(x1 + pad, 'ceil'); i++) {
       const x = i / S - HALF, z = j / S - HALF, d = inside(op.pts, x, z) - op.inset; if (d <= 0) continue; const o = (j * NV + i) * 4, k = smooth(d / op.soft), edge = smooth(d / 1.2);
-      if (op.remove) { if (!op.surface) want[o] -= op.depth * k * (1 + .06 * Math.sin(x * .41 + z * .27)); want[o + 1] *= 1 - edge; want[o + 3] *= 1 - edge; } else { if (!op.surface) want[o] = Math.max(want[o], op.h * k * (1 + .10 * Math.sin(x * .33 + z * .21) + .07 * Math.sin(z * .47 - x * .13))); want[o + 1] = mix(want[o + 1], op.kind[0], edge); want[o + 3] = mix(want[o + 3], op.kind[1], edge); } if (ghost) want[o + 2] = edge;
+      if (op.remove) { if (op.cut != null) { const y = mix(want[o], op.cut, smooth(d / 1.6)); want[o] = op.fill ? y : Math.min(want[o], y); } else if (!op.surface) want[o] -= op.depth * k * (1 + .06 * Math.sin(x * .41 + z * .27)); if (!op.fill) { want[o + 1] *= 1 - edge; want[o + 3] *= 1 - edge; } }
+      else if (!op.surface) { let y = lift(op, x, z, d) * k; if (op.lanes) for (const l of op.lanes) { const e = near(l.line, x, z) - l.r; if (e < 9) y = mix(0, y, smooth(e / 9)); } want[o] = y >= 0 ? Math.max(want[o], y) : want[o] + y; }
+      if (ghost) want[o + 2] = edge; if (!op.remove && !op.layers) dress(o, op.kind, edge);
+    }
+    if (op.layers) for (let j = g(z0 - pad, 'floor'); j <= g(z1 + pad, 'ceil'); j++) for (let i = g(x0 - pad, 'floor'); i <= g(x1 + pad, 'ceil'); i++) { // what grows or lies on it depends on how steep and how high it came out
+      const x = i / S - HALF, z = j / S - HALF, d = inside(op.pts, x, z) - op.inset; if (d <= 0) continue; const o = (j * NV + i) * 4, edge = smooth(d / (op.edge || 1.2)), a = want[Math.max(0, o - 4)], b = want[Math.min(want.length - 4, o + 4)], c = want[Math.max(0, o - NV * 4)], e = want[Math.min(want.length - 4, o + NV * 4)], slope = Math.hypot(b - a, e - c) * S / 2, y = want[o];
+      for (const w of op.layers) if (fits(w, x, z, y + (vn(x * .3, z * .3, 5) - .5) * op.top * .12, slope, op) && (w.where === 'patches' || w.much >= 1 || vn(x * .35, z * .35, 77) < w.much)) dress(o, w.kind, edge);
+      if (op.tubes) for (const l of op.tubes) if (near(l.line, x, z) < l.r + .2 && want[o] > l.at(x, z) + .15 && want[o] < l.at(x, z) + l.h + .9) want[o + 2] = -3;
     }
   };
+  /* land shaped to a road: level with it underneath, easing back to what was there */
+  const bank = op => { const S = CELLS / HALF / 2, R = op.r + op.soft; for (let j = 0; j <= CELLS; j++) for (let i = 0; i <= CELLS; i++) { const x = i / S - HALF, z = j / S - HALF; let d = 1e9, y = 0; for (let n = 1; n < op.road.length; n++) { const a = op.road[n - 1], b = op.road[n], ex = b[0] - a[0], ez = b[2] - a[2], t = clamp(((x - a[0]) * ex + (z - a[2]) * ez) / (ex * ex + ez * ez || 1)), e = Math.hypot(x - a[0] - ex * t, z - a[2] - ez * t); if (e < d) { d = e; y = mix(a[1], b[1], t); } } if (d > R) continue; const o = (j * NV + i) * 4, k = 1 - smooth((d - op.r) / op.soft); if (op.shape) want[o] = mix(want[o], y, k); if (op.kind && !(op.only && (want[o + 1] < .3 || want[o + 1] > 1.6))) dress(o, op.kind, smooth((R - d) / 1.4)); } };
   const level = A => (x, z) => { const S = CELLS / HALF / 2, gx = clamp((x + HALF) * S, 0, CELLS - .001), gz = clamp((z + HALF) * S, 0, CELLS - .001), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => A[(b * NV + a) * 4]; return mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v); };
   L.height = level(want); L.shown = level(now); // where the land is going, and where it is right now
   const settle = dt => { if (!moving) return; let most = 0; const k = dt > 1 ? 1 : 1 - Math.exp(-dt * 7); for (let i = 0; i < NV * NV * 4; i++) { const d = want[i] - now[i]; if (d) { now[i] += d * k; most = Math.max(most, Math.abs(d)); } } if (most < .002) moving = false; gl.bindTexture(gl.TEXTURE_2D, landTex.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NV, NV, gl.RGBA, gl.FLOAT, now); };
@@ -175,24 +213,25 @@ OP.Lot = canvas => {
   const near = (line, x, z) => { let d = 1e9; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], ex = b[0] - a[0], ez = b[2] - a[2], t = clamp(((x - a[0]) * ex + (z - a[2]) * ez) / (ex * ex + ez * ez || 1)); d = Math.min(d, Math.hypot(x - a[0] - ex * t, z - a[2] - ez * t)); } return d; };
   L.dirty = (land, plants) => {
     const all = L.ghost ? [...L.items, { ...L.ghost, ghost: true, born: -1, die: 1e9 }] : L.items;
-    if (land) { want.fill(0); for (const it of all) for (const op of it.land || []) if (it.die > L.t) paint(op, it.ghost); moving = true; }
-    const A = [], B = [], S = []; L.solids = []; bulbs = [];
-    for (const it of all) {
+    if (land) { want.fill(0); for (const it of all) if (!it.hid) for (const op of it.land || []) if (it.die > L.t) paint(op, it.ghost); moving = true; for (const it of all) if (it.after && !it.hid) it.parts = it.after(); }
+    if (land === 'only') return;
+    const mine = new Set(L.ghost?.eats || []), A = [], B = [], S = [], eaten = new Set(all.filter(i => i.die > L.t && !i.hid).flatMap(i => i.eats || [])); L.solids = []; bulbs = []; L.roads = [];
+    for (const it of all) { if (it.hid) continue; if (eaten.has(it.id + ':')) { if (mine.has(it.id + ':')) (it.parts || []).forEach((p, i) => { p.it = it.id; p.n = i; if (p.solid !== false) L.solids.push(p); }); continue; }
       const n = it.parts?.length || 0, span = Math.min(1.3, .10 + n * .022);
-      (it.parts || []).forEach((p, i) => { const born = it.born < 0 ? -1 : it.born + span * (p.at ?? i / Math.max(1, n)); (p.ball ? B : A).push(...p.p, ...p.s, ...(p.q || [0, 0, 0, 1]), p.m || 0, p.lum ?? 1, born, R1(i + 3), it.die, it.ghost ? 1 : 0); if (!it.ghost && !p.ball && p.solid !== false && it.die > L.t && Math.min(p.s[0], p.s[2]) > .7) L.solids.push(p); });
+      (it.parts || []).forEach((p, i) => { p.it = it.id; p.n = i; if (eaten.has(it.id + ':' + i)) { if (mine.has(it.id + ':' + i)) L.solids.push(p); return; } const born = it.born < 0 ? -1 : it.born + span * (p.at ?? i / Math.max(1, n)); (p.ball ? B : A).push(...p.p, ...p.s, ...(p.q || [0, 0, 0, 1]), p.m || 0, p.lum ?? 1, born, R1(i + 3), it.die, it.ghost ? p.pale ? 1.25 : 1 : p.see ? 2 + p.see : 0); if (!it.ghost && p.solid !== false && it.die > L.t && Math.max(p.s[0], p.s[2]) > .7) L.solids.push(p); });
       for (const b of it.bulbs || []) bulbs.push({ ...b, born: it.born < 0 ? -9 : it.born + span * b.at + .15, die: it.die });
-      for (const s of it.strips || []) for (const v of s.verts) S.push(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], s.hw, it.ghost ? 1 : 0, it.born < 0 ? -1 : it.born + v[8] * span * 1.4, it.die, s.kind, s.lanes || 2);
+      for (const s of it.strips || []) { let last = s.tint ?? 1; if (s.road) { last = Math.min(15, L.roads.length); L.roads.push(s.road); } for (const v of s.verts) S.push(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], s.hw, it.ghost ? 1 : 0, it.born < 0 ? -1 : it.born + v[8] * span * 1.4, it.die, s.kind, last); }
     }
     const put = (b, d, how = gl.DYNAMIC_DRAW) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), how); }; put(inst, A.slice(0, MAXP * 16)); boxes.n = Math.min(MAXP, A.length / 16); put(binst, B); balls.n = B.length / 16; put(stripBuf, S); strips.n = S.length / 14; { let n = 0; for (const b of bulbs) if (b.shadow && n++ < 48) b.tile = cast(b); } flicker = L.t + 2.2; shine();
     if (plants) sow();
   };
   /* grass and daisies grow on painted land, and stay off the paths */
   const sow = () => {
-    const g = [], f = [], lines = L.items.filter(i => i.die > L.t && i.keep).flatMap(i => i.keep), lands = L.items.filter(i => i.die > L.t && i.land && i.land.some(o => !o.remove && o.grass));
+    const g = [], f = [], lines = L.items.filter(i => i.die > L.t && i.keep).flatMap(i => i.keep), lands = L.items.filter(i => i.die > L.t && !i.hid && i.land && i.land.some(o => !o.remove && !o.road && o.grass)), green = (x, z) => { const S = CELLS / HALF / 2, o = (Math.round((z + HALF) * S) * NV + Math.round((x + HALF) * S)) * 4; return want[o + 1] > .5 && want[o + 1] < 1.7 && want[o + 3] < .4 && want[o + 3] > -.4; };
     const clear = (x, z, m) => !lines.some(l => near(l.line, x, z) < l.r + m) && !L.solids.some(p => Math.abs(x - p.p[0]) < p.s[0] / 2 + m && Math.abs(z - p.p[2]) < p.s[2] / 2 + m && p.p[1] - p.s[1] / 2 < L.height(x, z) + 1.5);
-    lands.forEach((it, n) => { for (const op of it.land) { if (op.remove) continue; const xs = op.pts.map(p => p[0]), zs = op.pts.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0, d = Math.max(...zs) - z0, tries = Math.min(BLADES / lands.length * 1.5, w * d * (small ? 9 : 22)), cx = x0 + w / 2, cz = z0 + d / 2;
-      for (let i = 0; i < tries; i++) { const s = i + n * 7919 + it.id * 31, x = x0 + R1(s) * w, z = z0 + R1(s + .37) * d, e = inside(op.pts, x, z) - op.inset; if (e < .15) continue; if (!clear(x, z, .12)) continue; g.push(x, z, R1(s + .71), (.55 + .95 * R1(s + .13)) * (.55 + .45 * smooth(e / 2)), it.born + .35 + Math.hypot(x - cx, z - cz) * .035); }
-      if (op.daisies) for (let i = 0; i < Math.min(500, w * d * .22); i++) { const s = i * 3.7 + n * 991 + it.id * 17, x = x0 + R1(s + .2) * w, z = z0 + R1(s + .9) * d, e = inside(op.pts, x, z) - op.inset; if (e < 1 || Math.sin(x * .42 + it.id) + Math.sin(z * .37 + x * .1) < R1(s + .5) * 1.7 - .55 || !clear(x, z, .7)) continue; f.push(x, z, .36 + .36 * R1(s + .33), 1.0 + 1.1 * R1(s + .61), it.born + .7 + Math.hypot(x - cx, z - cz) * .05, R1(s + .77)); } } });
+    lands.forEach((it, n) => { for (const op of it.land) { if (op.remove || op.road) continue; const xs = op.pts.map(p => p[0]), zs = op.pts.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0, d = Math.max(...zs) - z0, tries = Math.min(BLADES / lands.length * 1.5, w * d * (small ? 9 : 22)), cx = x0 + w / 2, cz = z0 + d / 2;
+      for (let i = 0; i < tries; i++) { const s = i + n * 7919 + it.id * 31, x = x0 + R1(s) * w, z = z0 + R1(s + .37) * d, e = inside(op.pts, x, z) - op.inset; if (e < .15 || !green(x, z) || !clear(x, z, .12)) continue; g.push(x, z, R1(s + .71), (.55 + .95 * R1(s + .13)) * (.55 + .45 * smooth(e / 2)), it.born + .35 + Math.hypot(x - cx, z - cz) * .035); }
+      if (op.daisies) for (let i = 0; i < Math.min(500, w * d * .22); i++) { const s = i * 3.7 + n * 991 + it.id * 17, x = x0 + R1(s + .2) * w, z = z0 + R1(s + .9) * d, e = inside(op.pts, x, z) - op.inset; if (e < 1 || Math.sin(x * .42 + it.id) + Math.sin(z * .37 + x * .1) < R1(s + .5) * 1.7 - .55 || !green(x, z) || !clear(x, z, .7)) continue; f.push(x, z, .36 + .36 * R1(s + .33), 1.0 + 1.1 * R1(s + .61), it.born + .7 + Math.hypot(x - cx, z - cz) * .05, R1(s + .77)); } } });
     gl.bindBuffer(gl.ARRAY_BUFFER, bladeBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.slice(0, BLADES * 5)), gl.DYNAMIC_DRAW); blades.n = Math.min(BLADES, g.length / 5); gl.bindBuffer(gl.ARRAY_BUFFER, flowBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(f.slice(0, 900 * 6)), gl.DYNAMIC_DRAW); flowers.n = Math.min(900, f.length / 6); L.flowers = f;
   };
 
@@ -215,9 +254,9 @@ OP.Lot = canvas => {
   L.screen = p => { const v = view, q = sub(p, v.eye), z = dot(q, v.f); return [((dot(q, v.r) / v.tx / z + v.ox) * .5 + .5) * w, (.5 - (dot(q, v.u) / v.ty / z + v.oy) * .5) * h, z]; };
   L.ray = (x, y) => { const v = view, a = (x / w * 2 - 1 - v.ox) * v.tx, b = (1 - y / h * 2 - v.oy) * v.ty; return { o: v.eye, d: unit([0, 1, 2].map(i => v.f[i] + v.r[i] * a + v.u[i] * b)) }; };
   /* where a ray first meets the ground, or the top or side of something that has been built */
-  L.hit = (ray, groundOnly) => {
+  L.hit = (ray, groundOnly, skip) => {
     let best = null; for (let t = 1, was = 1; t < 260; t += .8) { const p = add(ray.o, ray.d, t); if (p[1] < L.height(p[0], p[2])) { let a = was, b = t; for (let i = 0; i < 8; i++) { const m = (a + b) / 2, q = add(ray.o, ray.d, m); q[1] < L.height(q[0], q[2]) ? b = m : a = m; } best = { t: b, p: add(ray.o, ray.d, b) }; best.p[1] = L.height(best.p[0], best.p[2]); break; } was = t; }
-    if (!groundOnly) for (const s of L.solids) { const q = s.q || [0, 0, 0, 1], iq = [-q[0], -q[1], -q[2], q[3]], o = spin(sub(ray.o, s.p), iq), d = spin(ray.d, iq); let a = -1e9, b = 1e9; for (let i = 0; i < 3; i++) { const k = 1 / (d[i] || 1e-9), x = (-s.s[i] / 2 - o[i]) * k, y = (s.s[i] / 2 - o[i]) * k; a = Math.max(a, Math.min(x, y)); b = Math.min(b, Math.max(x, y)); } if (a < b && a > 0 && (!best || a < best.t)) best = { t: a, p: add(ray.o, ray.d, a), part: s }; }
+    if (!groundOnly) for (const s of L.solids) { if (skip && skip(s)) continue; const q = s.q || [0, 0, 0, 1], iq = [-q[0], -q[1], -q[2], q[3]], o = spin(sub(ray.o, s.p), iq), d = spin(ray.d, iq); let a = -1e9, b = 1e9; for (let i = 0; i < 3; i++) { const k = 1 / (d[i] || 1e-9), x = (-s.s[i] / 2 - o[i]) * k, y = (s.s[i] / 2 - o[i]) * k; a = Math.max(a, Math.min(x, y)); b = Math.min(b, Math.max(x, y)); } if (a < b && b > 0 && a > 0 && (!best || a < best.t)) best = { t: a, p: add(ray.o, ray.d, a), part: s }; }
     if (best && (Math.abs(best.p[0]) > HALF - 12 || Math.abs(best.p[2]) > HALF - 12)) return null; return best;
   };
 
@@ -252,9 +291,9 @@ OP.Lot = canvas => {
     // what you see
     G.into(scene); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); const m = view.m;
     { const u = use(heaven, m); gl.uniform3f(u.uF, ...view.f); gl.uniform3f(u.uR, ...view.r); gl.uniform3f(u.uU, ...view.u); gl.uniform4f(u.uL, view.tx, view.ty, view.ox, view.oy); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); }
-    { const u = use(ground, m), c = L.cursor; gl.uniform4f(u.uCur, ...(c ? [...c, 1] : [0, 0, 0, 0])); gl.bindVertexArray(grid.a); gl.drawElements(gl.TRIANGLES, grid.n, gl.UNSIGNED_SHORT, 0); }
-    if (strips.n) { use(strip, m); gl.bindVertexArray(strips.a); gl.drawArrays(gl.TRIANGLES, 0, strips.n); }
-    { const u = use(box, m); gl.uniform1f(u.uBall, 0); many(boxes); if (balls.n) { gl.uniform1f(u.uBall, 1); many(balls); } }
+    { const u = use(ground, m), c = L.cursor; gl.uniform1f(u.uPlain, L.plainLand ? 1 : 0); gl.uniform4f(u.uCur, ...(c ? [...c, 1] : [0, 0, 0, 0])); gl.bindVertexArray(grid.a); gl.drawElements(gl.TRIANGLES, grid.n, gl.UNSIGNED_SHORT, 0); }
+    if (strips.n) { const u = use(strip, m); gl.uniform2f(u.uGhost, ...L.preview); if (L.roads.length) gl.uniform4fv(u['uRoad[0]'] ?? u.uRoad, new Float32Array(L.roads.slice(0, 16).flat(2))); gl.bindVertexArray(strips.a); gl.drawArrays(gl.TRIANGLES, 0, strips.n); }
+    { const u = use(box, m); gl.uniform2f(u.uGhost, ...L.preview); gl.uniform1f(u.uBall, 0); many(boxes); if (balls.n) { gl.uniform1f(u.uBall, 1); many(balls); } }
     if (blades.n) { const u = use(grass, m); gl.uniform4f(u.uBun, L.bun.p[0], L.bun.p[2], 0, L.bun.on * clamp(1 - L.bun.lift / 3)); gl.bindVertexArray(blades.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 7, blades.n); }
     if (flowers.n) { use(flower, m); many(flowers); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); bunny(m, false); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(petal, m); gl.bindVertexArray(pets.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, pets.v, PETALS);
