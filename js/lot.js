@@ -36,12 +36,16 @@ OP.Lot = canvas => {
   const VP = 'uniform mat4 uVP;', SEE = 'uniform vec2 uGhost;void see(){if(uGhost.y>0.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<uGhost.y)discard;}';
   /* sixteen bulb colours: warm and cool whites, then deeper and deeper into purple */
   const PAL = L.palette = [[1, .95, .86], [.88, .94, 1], [.60, .36, 1], [1, 1, 1], [.80, .68, 1], [1, .88, .68], [.45, .22, 1], [.72, .78, 1], [.90, .80, 1], [.36, .14, .86], [1, .92, .78], [.68, .50, 1], [.55, .60, 1], [.96, .90, 1], [.52, .30, .92], [.80, .86, 1]];
-  const TINT = 'vec3 tint(float k){return k<0.?vec3(.66,.44,1.18)*-k:vec3(k);}';
+  /* a shade of grey, a purple when it is below zero, or a colour packed into one number (see pack) */
+  const TINT = 'vec3 tint(float k){if(k>100.){float q=floor(k-127.5);return pow(vec3(floor(q/16384.),mod(floor(q/128.),128.),mod(q,128.))/127.,vec3(1.55));}return k<0.?vec3(.66,.44,1.18)*-k:vec3(k);}';
+  L.pack = hex => { const n = parseInt(hex.slice(1), 16); return 128 + ((n >> 17 & 127) << 14 | (n >> 9 & 127) << 7 | n >> 1 & 127); };
+  L.unpack = k => { const q = Math.floor(k - 127.5); return [q >> 14, q >> 7 & 127, q & 127].map(v => v / 127); };
+  L.hue = hex => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.pow(v / 255, 1.3)), d = q => q.reduce((a, v, i) => a + Math.abs(v - c[i]), 0); let i = PAL.findIndex(q => d(q) < .012); if (i < 0) { if (PAL.length < 48) i = PAL.push(c) - 1; else i = PAL.reduce((b, q, k) => d(q) < d(PAL[b]) ? k : b, 0); } return i; };
 
   const box = G.program(`layout(location=0) in vec3 aP;layout(location=1) in vec3 aC;layout(location=2) in vec3 aS;layout(location=3) in vec4 aQ;layout(location=4) in vec4 aM;layout(location=5) in vec2 aE;
     ${VP}${ROT}${GROW}uniform float uT;out vec3 vL,vW;flat out vec3 vS;flat out vec4 vQ,vM;flat out float vG;
     void main(){float k=aM.z<0.?1.:pop((uT-aM.z)/.5);k*=1.-smoothstep(0.,.28,uT-aE.x);vL=aP*aS;vS=aS;vQ=aQ;vM=aM;vG=aE.y;vec3 p=aC+turn(vL*k,aQ);p.y+=(1.-k)*(aM.z<0.?0.:1.6)*step(uT,aE.x);vW=p;gl_Position=uVP*vec4(p,1.);if(k<=.001)gl_Position=vec4(3.,3.,3.,1.);}`,
-    `in vec3 vL,vW;flat in vec3 vS;flat in vec4 vQ,vM;flat in float vG;uniform float uBall;${ROT}${LIT}${SEE}${TINT}const vec3 PAL[16]=vec3[16](${PAL.map(c => `vec3(${c.map(v => v.toFixed(2)).join()})`).join()});out vec4 o;
+    `in vec3 vL,vW;flat in vec3 vS;flat in vec4 vQ,vM;flat in float vG;uniform float uBall;${ROT}${LIT}${SEE}${TINT}uniform vec3 uPal[48];out vec4 o;
     void main(){if(vG>1.5){if(fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<vG-2.)discard;}else if(vG>.5)see();vec3 h=vS*.5,n;float r=min(.13,.3*min(h.x,min(h.y,h.z)));if(uBall>.5)n=normalize(vL/(h*h));else{vec3 q=max(abs(vL)-(h-r),0.);n=normalize(q*sign(vL)+1e-5);}
       vec3 m=abs(n);vec2 uv=m.y>.6?vL.xz:m.x>.6?vL.zy:vL.xy;n=turn(n,vQ);float a=vM.x,alb,gl=.25;vec3 em=vec3(0.);uv+=vM.w*37.;
       float n1=texture(uNz,uv*.021).r,n2=texture(uNz,uv*.13).g,n3=texture(uNz,uv*.55).b;
@@ -50,9 +54,9 @@ OP.Lot = canvas => {
       else if(a<2.5){vec2 g=vS.x>vS.z&&vS.x>vS.y?uv:uv.yx;float w=texture(uNz,vec2(g.x*.012,g.y*.35)).r;alb=.30+.20*w+.05*n3;gl=.14;}
       else if(a<3.5){alb=.06;gl=.5;}
       else if(a<4.5){alb=.80+.05*n2;gl=.20;}
-      else{alb=.9;em=PAL[int(a-4.5)]*vM.y;}
-      vec3 al=vec3(alb)*(a<4.5?tint(vM.y):vec3(1.));vec3 c=light(vW,n,al,gl,shade(vW,n));
-      if(vG>.5&&vG<1.5){vec3 v=normalize(uEye-vW);float f=pow(1.-max(dot(n,v),0.),2.);vec3 g=vG>1.2?vec3(.93,.92,.96):vec3(.655,.482,1.);c=mix(c,g,(vG>1.2?.45:uGhost.x)+.34*f)+g*(.035+.02*sin(uT*3.)+uGhost.x*.12);}
+      else{alb=.9;em=uPal[int(a-4.5)]*vM.y;}
+      if(vM.y>100.&&a<4.5)alb/=a<.5?.70:a<1.5?.21:a<2.5?.42:a<3.5?.06:.82;vec3 al=vec3(alb)*(a<4.5?tint(vM.y):vec3(1.));vec3 c=light(vW,n,al,gl,shade(vW,n));
+      if(vG>.5&&vG<1.5){vec3 v=normalize(uEye-vW);float f=pow(1.-max(dot(n,v),0.),2.);vec3 g=vG>1.2?vec3(.93,.92,.96):vec3(.655,.482,1.);float on=vG>1.2?1.:step(.001,uGhost.x);c=mix(c,g,((vG>1.2?.45:uGhost.x)+.34*f)*on)+g*(.035+.02*sin(uT*3.)+uGhost.x*.12)*on;}
       o=vec4(fog(c,vW)+em,1.);}`);
   const boxSh = G.program(`layout(location=0) in vec3 aP;layout(location=1) in vec3 aC;layout(location=2) in vec3 aS;layout(location=3) in vec4 aQ;layout(location=4) in vec4 aM;layout(location=5) in vec2 aE;${VP}${ROT}${GROW}uniform float uT;
     void main(){float k=aM.z<0.?1.:pop((uT-aM.z)/.5);k*=1.-smoothstep(0.,.28,uT-aE.x);vec3 p=aC+turn(aP*aS*k,aQ);p.y+=(1.-k)*(aM.z<0.?0.:1.6)*step(uT,aE.x);gl_Position=k<=.001||(aM.x>4.6)?vec4(3.,3.,3.,1.):uVP*vec4(p,1.);}`, 'out vec4 o;void main(){o=vec4(0.);}');
@@ -65,14 +69,16 @@ OP.Lot = canvas => {
         alb=mix(.05,.30+.24*id+.12*n2,g);if(top&&g>.2){vec2 s=(f-.5)*2.;n=normalize(n+vec3(pow(abs(s.x),7.)*sign(s.x),0.,pow(abs(s.y),7.)*sign(s.y))*.55+vec3(id-.5,0.,fract(id*7.)-.5)*.10);}gl=.22;}
       else if(kind<1.5){float vein=abs(texture(uNz,u*.016+n2*.04).b-.5);vec2 f=abs(fract(u/4.)-.5)*4.;alb=(.62+.1*n2-.3*smoothstep(.05,0.,vein))*mix(.35,1.,smoothstep(1.98,1.93,max(f.x,f.y)));gl=.55;}
       else if(kind<2.5){float b=floor(u.y/1.1),f=fract(u.y/1.1);float w=texture(uNz,vec2(u.x*.014+b*.31,b*.37+f*.06)).r;alb=(.20+.26*w+.10*fract(sin(b*91.7)*437.5))*mix(.18,1.,smoothstep(0.,.07,min(f,1.-f)));gl=.16;}
+      else if(kind>5.5){alb=.82+.05*n2;gl=.18;}
       else if(kind>4.5){vec2 f=vec2(u.x+hw,u.y),e=min(fract(f/2.4),1.-fract(f/2.4))*2.4;alb=(.40+.08*n2+.05*n3+.05*fract(sin(dot(floor(f/2.4),vec2(12.98,78.2)))*437.5))*mix(.45,1.,smoothstep(.02,.07,min(e.x,e.y)));gl=.14;}
       else if(kind>3.5){alb=.075+.035*n3+.02*n2;gl=.20;}
       else{int k=int(vE.z+.5)*3;vec4 A=uRoad[k],B=uRoad[k+1],C=uRoad[k+2];/* lanes, middle line, edge lines, lane lines · line, dash, gap, shade · ends */
-        alb=(.075+.035*n3+.02*n2)*B.w;gl=.20;float lw=hw*2./A.x,q=u.x+hw,h=B.x*.5,near=abs(mod(q+lw*.5,lw)-lw*.5),mid=abs(u.x),isMid=1.-step(lw*.4,mid)*1.,line=0.;if(mod(A.x,2.)>.5)isMid=0.;
+        alb=.86+.38*n3+.2*n2;gl=.20;float lw=hw*2./A.x,q=u.x+hw,h=B.x*.5,mk=0.,near=abs(mod(q+lw*.5,lw)-lw*.5),mid=abs(u.x),isMid=1.-step(lw*.4,mid)*1.,line=0.;if(mod(A.x,2.)>.5)isMid=0.;
         float dash=step(fract(u.y/(B.y+B.z)),B.y/(B.y+B.z)),inn=step(lw*.5,q)*step(q,hw*2.-lw*.5);line=max(line,A.w*dash*inn*(1.-isMid)*smoothstep(h+.04,h-.02,near));
-        if(isMid>.5){if(A.y>2.5)line=max(line,smoothstep(h+.04,h-.02,abs(mid-B.x*1.1)));else if(A.y>1.5)line=max(line,smoothstep(h+.04,h-.02,mid));else if(A.y>.5)line=max(line,dash*smoothstep(h+.04,h-.02,mid));}
-        line=max(line,A.z*smoothstep(h+.04,h-.02,abs(mid-hw+.55)));alb=mix(alb,.80-.25*n3,line);}
-      if(!top)alb*=.8;vec3 c=light(vW,n,alb*tn,gl,shade(vW,n));if(vU.w>.5)c=mix(c,vec3(.655,.482,1.),.10+uGhost.x+.08*sin(uT*3.+u.y*.6))+vec3(.655,.482,1.)*.8*smoothstep(.22,.0,hw-abs(u.x));o=vec4(fog(c,vW),1.);}`);
+        if(isMid>.5){if(A.y>2.5)mk=smoothstep(h+.04,h-.02,abs(mid-B.x*1.1));else if(A.y>1.5)mk=smoothstep(h+.04,h-.02,mid);else if(A.y>.5)mk=dash*smoothstep(h+.04,h-.02,mid);}
+        line=max(line,A.z*smoothstep(h+.04,h-.02,abs(mid-hw+.55)));vec3 ln=vec3(1.-.3*n3);tn=mix(mix(tint(C.x)*alb,tint(C.z)*ln,line),tint(C.y)*ln,mk);alb=1.;}
+      if(vE.z>100.&&(kind<2.5||kind>3.5))alb/=kind<.5?.38:kind<1.5?.58:kind<2.5?.36:kind<4.5?.10:kind<5.5?.44:.84;
+      if(!top)alb*=.8;vec3 c=light(vW,n,alb*tn,gl,shade(vW,n));if(vU.w>.5&&uGhost.x>0.)c=mix(c,vec3(.655,.482,1.),.10+uGhost.x+.08*sin(uT*3.+u.y*.6))+vec3(.655,.482,1.)*.8*smoothstep(.22,.0,hw-abs(u.x));o=vec4(fog(c,vW),1.);}`);
   /* the ground itself. where grass has been painted on it, it is soil and moss */
   const ground = G.program(`layout(location=0) in vec2 aP;${VP}${LAND}out vec3 vW,vN,vK;
     void main(){vec4 a=at(ivec2(aP));vec2 xz=aP/${(CELLS / HALF / 2).toFixed(1)}-${HALF}.;float e=${(HALF * 2 / CELLS).toFixed(2)};vN=normalize(vec3(at(ivec2(aP)-ivec2(1,0)).x-at(ivec2(aP)+ivec2(1,0)).x,2.*e,at(ivec2(aP)-ivec2(0,1)).x-at(ivec2(aP)+ivec2(0,1)).x));vK=a.yzw;vW=vec3(xz.x,a.x,xz.y);gl_Position=uVP*vec4(vW,1.);}`,
@@ -107,7 +113,7 @@ OP.Lot = canvas => {
   const card = G.program(`layout(location=0) in vec2 aP;${VP}uniform vec3 uAt,uRight,uUp;uniform vec2 uSize;out vec2 vUV;out vec3 vW;void main(){vUV=aP*.5+.5;vW=uAt+uRight*aP.x*uSize.x*.5+uUp*(aP.y*.5+.5-.055)*uSize.y;gl_Position=uVP*vec4(vW,1.);}`,
     `in vec2 vUV;in vec3 vW;uniform sampler2D uTex;uniform float uDark;${LIT}out vec4 o;void main(){vec4 t=texture(uTex,vUV);if(t.a<.05)discard;if(uDark>.5){if(t.a<.6)discard;o=vec4(0.);return;}vec3 b=t.rgb/t.a;vec3 g=texture(uGlow,vW.xz/${HALF * 2}.+.5).rgb;float s=shade(vW+vec3(0.,.4,0.)+uSun*1.6,vec3(0.));o=vec4(fog(b*(.50+.45*s*(1.-.45*uNight)+g*.6),vW),t.a);}`);
   const mark = G.program(`layout(location=0) in vec4 aP;layout(location=1) in vec4 aC;${VP}out vec4 vC;out float vL;void main(){vC=aC;vL=aP.w;gl_Position=uVP*vec4(aP.xyz,1.);}`,
-    `in vec4 vC;in float vL;uniform float uT;out vec4 o;void main(){float a=vC.a;if(vL>=0.)a*=step(fract(vL*.5-uT*.5),.6);else{vec2 q=vC.xy*2.-1.;float r=length(q);a*=smoothstep(1.,.93,r)*smoothstep(.70,.95,r)+.10*smoothstep(1.,.2,r);o=vec4(vec3(.78,.66,1.)*a,0.);return;}o=vec4(vC.rgb*a,0.);}`);
+    `in vec4 vC;in float vL;uniform float uT;out vec4 o;void main(){float a=vC.a;if(vL>=0.)a*=vL>9e3?1.:step(fract(vL*.5-uT*.5),.6);else{vec2 q=vC.xy*2.-1.;float r=length(q);a*=smoothstep(1.,.93,r)*smoothstep(.70,.95,r)+.10*smoothstep(1.,.2,r);o=vec4(vec3(.78,.66,1.)*a,0.);return;}o=vec4(vC.rgb*a,0.);}`);
   const heaven = G.program('uniform vec3 uF,uR,uU;uniform vec4 uL;out vec3 vD;' + OP.FSQ.replace('gl_Position=', 'vec2 q=P[gl_VertexID];vD=uF+uR*(q.x-uL.z)*uL.x+uU*(q.y-uL.w)*uL.y;gl_Position=').replace('0.,1.)', '1.,1.)'),
     `in vec3 vD;${LIT}out vec4 o;void main(){vec3 d=normalize(vD);vec3 c=sky(d);float m=dot(d,uSun);c+=vec3(1.5,1.48,1.6)*smoothstep(.99885,.9990,m)*(.8+.25*texture(uNz,d.xy*.32).r)*(1.-.3*uNight);
       float n=texture(uNz,vec2(atan(d.x,d.z)*.16+uT*.0007,d.y*.42)).r*.6+texture(uNz,vec2(atan(d.x,d.z)*.37-uT*.0010,d.y*1.1)).g*.4;c*=.72+.62*n;o=vec4(c,1.);}`);
@@ -170,6 +176,7 @@ OP.Lot = canvas => {
   const fits = (w, x, z, y, slope, op) => w.where === 'flat' ? slope < .45 : w.where === 'steep' ? slope > .7 : w.where === 'high' ? y > op.top * (w.from != null ? w.from / 100 : .55) : w.where === 'low' ? y < op.top * .4 : w.where === 'patches' ? vn(x / w.size + 7, z / w.size, 41 + (w.seed || 0)) < w.much : true;
   const dress = (o, k, a) => { want[o + 1] = mix(want[o + 1], k[0], a); want[o + 3] = mix(want[o + 3], k[1], a); };
   /* the height one piece of land would have at a spot, for anything that has to know before it is there */
+  L.form = (shape, x, z, peak) => { const op = { shape, peak, rough: .4, rnd: .3, seed: 3, h: 1, lo: 0, span: [.08, .92] }; return lift(op, x, z, 1); };
   L.peek = (op, x, z) => { const d = inside(op.pts, x, z) - op.inset; return d <= 0 ? 0 : lift(op, x, z, d) * smooth(d / op.soft); };
   const paint = (op, ghost) => {
     if (op.tubes || op.stay || op.lanes || op.shape && op.road) { op.before = level(want.slice()); (op.tubes || []).forEach(l => { l.at = op.before; }); }
@@ -293,12 +300,12 @@ OP.Lot = canvas => {
     { const u = use(heaven, m); gl.uniform3f(u.uF, ...view.f); gl.uniform3f(u.uR, ...view.r); gl.uniform3f(u.uU, ...view.u); gl.uniform4f(u.uL, view.tx, view.ty, view.ox, view.oy); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); }
     { const u = use(ground, m), c = L.cursor; gl.uniform1f(u.uPlain, L.plainLand ? 1 : 0); gl.uniform4f(u.uCur, ...(c ? [...c, 1] : [0, 0, 0, 0])); gl.bindVertexArray(grid.a); gl.drawElements(gl.TRIANGLES, grid.n, gl.UNSIGNED_SHORT, 0); }
     if (strips.n) { const u = use(strip, m); gl.uniform2f(u.uGhost, ...L.preview); if (L.roads.length) gl.uniform4fv(u['uRoad[0]'] ?? u.uRoad, new Float32Array(L.roads.slice(0, 16).flat(2))); gl.bindVertexArray(strips.a); gl.drawArrays(gl.TRIANGLES, 0, strips.n); }
-    { const u = use(box, m); gl.uniform2f(u.uGhost, ...L.preview); gl.uniform1f(u.uBall, 0); many(boxes); if (balls.n) { gl.uniform1f(u.uBall, 1); many(balls); } }
+    { const u = use(box, m); gl.uniform3fv(u['uPal[0]'] ?? u.uPal, new Float32Array(PAL.flat())); gl.uniform2f(u.uGhost, ...L.preview); gl.uniform1f(u.uBall, 0); many(boxes); if (balls.n) { gl.uniform1f(u.uBall, 1); many(balls); } }
     if (blades.n) { const u = use(grass, m); gl.uniform4f(u.uBun, L.bun.p[0], L.bun.p[2], 0, L.bun.on * clamp(1 - L.bun.lift / 3)); gl.bindVertexArray(blades.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 7, blades.n); }
     if (flowers.n) { use(flower, m); many(flowers); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); bunny(m, false); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(petal, m); gl.bindVertexArray(pets.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, pets.v, PETALS);
     // drawn lines and rings glow, so they are added on top
-    const M = []; for (const l of L.lines) for (let i = 1, s = 0; i < l.length; i++) { const a = l[i - 1], b = l[i], d = sub(b, a), n = Math.hypot(...d); if (n < .01) continue; const e = unit(cross(d, sub(view.eye, a))).map(v => v * .09), c = [.80, .68, 1, .95], q = [add(a, e), add(a, e, -1), add(b, e, -1), add(b, e)]; for (const j of [0, 1, 2, 0, 2, 3]) M.push(...q[j], s + (j > 1 ? n : 0), ...c); s += n; }
+    const M = []; for (const l of L.lines) for (let i = 1, s = l.c ? 1e4 : 0; i < l.length; i++) { const a = l[i - 1], b = l[i], d = sub(b, a), n = Math.hypot(...d); if (n < .01) continue; const e = unit(cross(d, sub(view.eye, a))).map(v => v * .09), c = [...(l.c || [.80, .68, 1]), l.c ? .8 : .95], q = [add(a, e), add(a, e, -1), add(b, e, -1), add(b, e)]; for (const j of [0, 1, 2, 0, 2, 3]) M.push(...q[j], s + (j > 1 ? n : 0), ...c); s += n; }
     for (let i = rings.length; i--;) { const r = rings[i], k = (L.t - r.t) / .8; if (k > 1) { rings.splice(i, 1); continue; } const e = r.r * (1 - (1 - k) ** 3); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) M.push(r.at[0] + x * e, r.at[1] + .15, r.at[2] + z * e, -1, x * .5 + .5, z * .5 + .5, 0, (1 - k) * 1.5); }
     if (M.length) { gl.bindBuffer(gl.ARRAY_BUFFER, markBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M), gl.DYNAMIC_DRAW); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); use(mark, m); gl.bindVertexArray(marks.a); gl.drawArrays(gl.TRIANGLES, 0, M.length / 8); gl.depthMask(true); }
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);

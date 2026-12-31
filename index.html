@@ -65,13 +65,12 @@
     <div id="dots"></div>
     <canvas class="ink" data-ink="soon" width="873" height="378" role="img" aria-label="coming soon"></canvas>
     <section id="hop" aria-label="bunny hop panel"><div class="hop-body">
-      <div class="bar2"><img src="assets/bunny-hop.webp" alt="bunny hop" width="1127" height="312"><small>(plugin)</small><button data-a="settings" aria-label="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><button data-a="tuck" aria-label="put away"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M20 12H9M13.5 7.5L9 12l4.5 4.5"/></svg></button></div>
+      <div class="bar2"><img src="assets/bunny-hop-panel.webp" alt="bunny hop (plugin)" width="226" height="64"><button data-a="settings" aria-label="settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.00 2.18L12.64 2.23L13.25 2.48L13.68 3.57L13.97 4.66L14.38 4.99L14.82 5.18L15.27 5.36L15.80 5.42L16.78 4.85L17.84 4.38L18.46 4.64L18.94 5.06L19.36 5.54L19.62 6.16L19.15 7.22L18.58 8.20L18.64 8.73L18.82 9.18L19.01 9.62L19.34 10.03L20.43 10.32L21.52 10.75L21.77 11.36L21.82 12.00L21.77 12.64L21.52 13.25L20.43 13.68L19.34 13.97L19.01 14.38L18.82 14.82L18.64 15.27L18.58 15.80L19.15 16.78L19.62 17.84L19.36 18.46L18.94 18.94L18.46 19.36L17.84 19.62L16.78 19.15L15.80 18.58L15.27 18.64L14.82 18.82L14.38 19.01L13.97 19.34L13.68 20.43L13.25 21.52L12.64 21.77L12.00 21.82L11.36 21.77L10.75 21.52L10.32 20.43L10.03 19.34L9.62 19.01L9.18 18.82L8.73 18.64L8.20 18.58L7.22 19.15L6.16 19.62L5.54 19.36L5.06 18.94L4.64 18.46L4.38 17.84L4.85 16.78L5.42 15.80L5.36 15.27L5.18 14.82L4.99 14.38L4.66 13.97L3.57 13.68L2.48 13.25L2.23 12.64L2.18 12.00L2.23 11.36L2.48 10.75L3.57 10.32L4.66 10.03L4.99 9.62L5.18 9.18L5.36 8.73L5.42 8.20L4.85 7.22L4.38 6.16L4.64 5.54L5.06 5.06L5.54 4.64L6.16 4.38L7.22 4.85L8.20 5.42L8.73 5.36L9.18 5.18L9.62 4.99L10.03 4.66L10.32 3.57L10.75 2.48L11.36 2.23L12.00 2.18Z"/><circle cx="12" cy="12" r="3.5"/></svg></button><button data-a="tuck" aria-label="put away"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.4 5.4v13.2M21.6 12H6.4M11 7.6L6.4 12l4.6 4.4"/></svg><kbd class="kb">\</kbd></button></div>
       <div class="row2"><span class="perch"></span><div class="tabs"></div></div>
       <div class="body"></div>
     </div></section>
     <button id="peek" aria-label="bring the panel back"><img src="assets/icon-bunny.webp" alt=""></button>
     <p id="chip"></p>
-    <p id="hop-cap" role="status"></p>
     <div id="tune" role="group" aria-label="music"><button id="tune-play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="pl" d="M7 4.5v15l12.5-7.5z"/><path class="pa" d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></svg></button><button id="tune-mute"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z" fill="currentColor"/><path class="wv" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="no" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button><input type="range" id="tune-vol" min="0" max="1" step="0.01" aria-label="music volume"></div>
     <div class="tools"><button class="btn" id="hop-watch">watch it build</button><button class="btn" id="hop-undo">undo</button><button class="btn" id="hop-clear">clear</button></div>
     <span id="hand" aria-hidden="true"></span>
@@ -210,6 +209,7 @@
 <script src="js/bunny.js"></script>
 <script src="js/lot.js"></script>
 <script src="js/hop-tools.js"></script>
+<script src="js/hop-panel.js"></script>
 <script src="js/hop.js"></script>
 <script src="js/tune.js"></script>
 <script src="js/intro.js"></script>
