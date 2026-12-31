@@ -24,7 +24,7 @@
   /* put a line up. every new one cancels whatever was still on its way */
   let turn = 0, timer = 0, line = -1; const say = async html => { const my = ++turn; if (!cap.classList.contains('out')) { cap.classList.add('out'); await wait(320); if (my !== turn) return; } cap.innerHTML = html; cap.offsetWidth; cap.classList.remove('out'); };
   const light = (k, upTo) => bulbs.forEach((b, i) => { b.classList.toggle('now', i === k); b.classList.toggle('on', upTo ? i <= k : true); });
-  const title = s => `<a href="#${s.id}">${OP.byId[s.id].title}</a>`;
+  const title = s => `<a class="name" href="#${s.id}">${OP.byId[s.id].title}</a>`;
 
   /* no click, no title card, no sound. the lens opens on the first shot, still black and white and out of focus */
   L.start = async () => {
